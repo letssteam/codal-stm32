@@ -1,7 +1,5 @@
 #include "STM32I2C.h"
 
-#include <algorithm>
-
 #include "PeripheralPins.h"
 // #include "codal_target_hal.h"
 
@@ -39,28 +37,10 @@ i2c_status_e STM32I2C::endTransmission(bool sendStop)
 
     i2c_init(&i2c);
 
-    i2c_status_e lastStatus;
-    unsigned packets = dataToSent.size() / getBufferSize();
-
-    if (getBufferSize() * packets < dataToSent.size()) {
-        packets++;
-    }
-
-    for (unsigned i = 0; i < packets; ++i) {
-        auto offset = i * getBufferSize();
-        auto length = min<unsigned>(dataToSent.size() - offset, getBufferSize());
-
-        if (i == (packets - 1) && sendStop) {
-            setXferOptions(true);
-        }
-        else {
-            setXferOptions(false);
-        }
-
-        lastStatus = i2c_master_write(&i2c, currentAddress, dataToSent.data() + offset, length);
-
-        if (lastStatus != i2c_status_e::I2C_OK) break;
-    }
+    // In one piece: each call starts again with the address, and the device would take the next byte as a register.
+    // Without data, it only tells if the device answers.
+    setXferOptions(sendStop);
+    i2c_status_e lastStatus = i2c_master_write(&i2c, currentAddress, dataToSent.data(), dataToSent.size());
 
     i2c_deinit(&i2c);
     isOnTransmission = false;

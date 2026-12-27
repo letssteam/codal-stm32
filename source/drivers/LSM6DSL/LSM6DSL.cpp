@@ -121,7 +121,7 @@ float LSM6DSL::getAccelerometerSensitivity()
 
 float LSM6DSL::getGyroscopeSensitivity()
 {
-    switch (accelFS) {
+    switch (gyroFS) {
         case LSM6DSL_ACC_GYRO_FS_G_245dps:
             return SENSITIVITY_GYRO_245_DPS;
 

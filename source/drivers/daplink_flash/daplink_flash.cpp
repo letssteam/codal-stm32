@@ -1,5 +1,8 @@
 #include "daplink_flash.h"
 
+#include <algorithm>
+#include <cmath>
+
 using namespace std;
 using namespace codal;
 
@@ -115,10 +118,28 @@ uint16_t DaplinkFlash::writeNumber(uint32_t val)
 
 uint16_t DaplinkFlash::writeFloat(float val, uint8_t precision)
 {
-    int ent = (int)val;
-    int dec = (int)((val - ent) * pow(10, precision));
+    const double magnitude = fabs((double)val);
+    if (!(magnitude < UINT32_MAX)) return 0;  // too large, infinite or not a number
 
-    return writeString((to_string(ent) + "," + to_string(dec)).c_str());
+    precision      = min<uint8_t>(precision, 9);
+    uint32_t scale = 1;
+    for (uint8_t i = 0; i < precision; ++i) scale *= 10;
+
+    uint32_t whole    = (uint32_t)magnitude;
+    uint32_t decimals = (uint32_t)((magnitude - whole) * scale + 0.5);
+    if (decimals >= scale) {
+        whole++;
+        decimals = 0;
+    }
+
+    string text = to_string(whole);
+    if (precision > 0) {
+        string digits = to_string(decimals);
+        text += "," + string(precision - digits.size(), '0') + digits;
+    }
+    if (val < 0 && (whole > 0 || decimals > 0)) text = "-" + text;
+
+    return writeString(text.c_str());
 }
 
 DapLinkFlash_Status_Register DaplinkFlash::getStatusRegister()

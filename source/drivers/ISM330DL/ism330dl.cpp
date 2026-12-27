@@ -29,8 +29,8 @@ void ISM330DL::init()
 {
     uint8_t ctrl3 = readRegister(REG_CTRL3_C);
 
-    setBitRegister(&ctrl3, 2);
-    clearBitRegister(&ctrl3, 6);
+    setBitRegister(&ctrl3, 2);  // IF_INC: the register address follows the reads
+    setBitRegister(&ctrl3, 6);  // BDU: a value does not change between the reads of its two bytes
 
     writeRegister(REG_CTRL3_C, ctrl3);
 }
@@ -136,7 +136,8 @@ void ISM330DL::setAccelerometerFullScale(ISM_XL_FS fs)
 
 ISM_Data ISM330DL::readGyroscopeData()
 {
-    float sensitivity = fsGyro / 32768.0;
+    // Datasheet: 8.75 mdps a unit for 250 dps, and in proportion. The scale goes over its name (286 dps).
+    float sensitivity = fsGyro * 0.000035f;
     vector<uint8_t> raw({0, 0, 0, 0, 0, 0});
 
     for (uint8_t i = 0; i < 6; ++i) {

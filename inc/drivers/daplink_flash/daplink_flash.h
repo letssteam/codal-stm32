@@ -107,6 +107,13 @@ class DaplinkFlash {
 
     uint16_t writeNumber(uint32_t val);
 
+    /**
+     * @brief Save a number with decimals in flash, rounded to the nearest. The decimal separator is a comma.
+     *
+     * @param val the number, between -4294967295 and 4294967295
+     * @param precision the number of decimals, 9 at most
+     * @return uint16_t the number of bytes sent to the flash, 0 if the number cannot be written
+     */
     uint16_t writeFloat(float val, uint8_t precision);
 
     /**

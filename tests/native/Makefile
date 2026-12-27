@@ -8,14 +8,28 @@ UNITY        := .build/unity-$(UNITY_COMMIT)
 SUITES       := $(patsubst %/test_main.cpp,%,$(wildcard test_*/test_main.cpp))
 
 # The sources of the library that each suite needs, from source/. None for a header.
+# C_SOURCE is one more, in C, from the maker of the sensor: its warnings are left aside.
 SOURCES_test_ble_advertising := $(addprefix drivers/Bluetooth/,AdvertisingData.cpp BLEAdvertisingReport.cpp BLERemoteDevice.cpp)
 SOURCES_test_ble_hci         := $(addprefix drivers/Bluetooth/,HCI.cpp BLEDevice.cpp) $(SOURCES_test_ble_advertising)
 SOURCES_test_frame_buffer    := frameBuffer.cpp
 SOURCES_test_microphone      := pdm2pcm.cpp
+SOURCES_test_i2c             := STM32I2C.cpp
+SOURCES_test_apds9960        := STM32I2C.cpp drivers/APDS9960/APDS9960.cpp
+SOURCES_test_bme280          := STM32I2C.cpp drivers/BME280/BME280.cpp
+SOURCES_test_bq27441         := STM32I2C.cpp drivers/BQ27441/BQ27441.cpp
+SOURCES_test_daplink_flash   := STM32I2C.cpp drivers/daplink_flash/daplink_flash.cpp
+SOURCES_test_hts221          := STM32I2C.cpp drivers/HTS221/HTS221.cpp
+SOURCES_test_ism330dl        := STM32I2C.cpp drivers/ISM330DL/ism330dl.cpp
+SOURCES_test_lis2mdl         := STM32I2C.cpp drivers/LIS2MDL/lis2mdl.cpp
+SOURCES_test_lsm6dsl         := STM32I2C.cpp drivers/LSM6DSL/LSM6DSL.cpp
+C_SOURCE_test_lsm6dsl        := drivers/LSM6DSL/LSM6DSL_ACC_GYRO_Driver.c
+SOURCES_test_mcp23009e       := STM32I2C.cpp drivers/MCP23009-E/mcp23009-e.cpp
+SOURCES_test_wsen_pads       := STM32I2C.cpp drivers/WSEN-PADS/WSEN-PADS.cpp
 
 # helpers/ comes first: its fakes stand for the headers of the board. char is unsigned on ARM.
+SENSORS      := APDS9960 BME280 BQ27441 daplink_flash HTS221 ISM330DL LIS2MDL LSM6DSL MCP23009-E WSEN-PADS
 BLUETOOTH    := ../../inc/drivers/Bluetooth
-INCLUDES     := -Ihelpers -I../../inc -I$(BLUETOOTH) -I$(BLUETOOTH)/utils -I$(BLUETOOTH)/builders -isystem $(UNITY)/src
+INCLUDES     := -Ihelpers -I../../inc -I../../inc/drivers -I$(BLUETOOTH) -I$(BLUETOOTH)/utils -I$(BLUETOOTH)/builders $(SENSORS:%=-I../../inc/drivers/%) -isystem $(UNITY)/src
 FLAGS        := -g -O1 -funsigned-char -Wall -Wextra -Werror -Wno-unused-parameter $(INCLUDES)
 SANITIZERS   := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 
@@ -33,7 +47,8 @@ test-native-asan: $(SUITES:%=.build/asan/%)
 define BUILD
 @mkdir -p $(@D)
 $(CC) $(FLAGS) -c $(UNITY)/src/unity.c -o $@.unity.o
-$(CXX) -std=c++17 $(FLAGS) $< $(addprefix ../../source/,$(SOURCES_$(@F))) $@.unity.o -o $@
+$(if $(C_SOURCE_$(@F)),$(CC) $(FLAGS) -w -c ../../source/$(C_SOURCE_$(@F)) -o $@.c.o)
+$(CXX) -std=c++17 $(FLAGS) $< $(addprefix ../../source/,$(SOURCES_$(@F))) $(if $(C_SOURCE_$(@F)),$@.c.o) $@.unity.o -o $@
 endef
 
 .build/plain/%: %/test_main.cpp $(UNITY) FORCE

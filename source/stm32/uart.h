@@ -256,6 +256,8 @@ struct serial_s {
 /* Exported functions ------------------------------------------------------- */
 void uart_init(serial_t* obj, uint32_t baudrate, uint32_t databits, uint32_t parity, uint32_t stopbits);
 void uart_deinit(serial_t* obj);
+/* When set, USART1_IRQHandler() calls it and nothing else: for a driver that owns USART1 */
+extern void (*usart1_irq_override)(void);
         #if defined(HAL_PWR_MODULE_ENABLED) && (defined(UART_IT_WUF) || defined(LPUART1_BASE))
 void uart_config_lowpower(serial_t* obj);
         #endif

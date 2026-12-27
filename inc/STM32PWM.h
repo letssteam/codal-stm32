@@ -9,16 +9,24 @@ class STM32PWM {
     STM32PWM(PinName pin, uint32_t frequency);
     ~STM32PWM() {}
 
-    void init();
+    /**
+     * Configures the timer and the pin. Nothing is touched before: a pin that never does PWM leaves
+     * its timer and its mode alone.
+     *
+     * @return false when the timer of the pin counts the time of the system (STM32LowLevelTimer)
+     */
+    bool init();
     void setFrequency(uint32_t freq);
     void setDutyCyle(uint8_t percent);
     void setDutyCycleFromResolution(uint32_t value, uint8_t resolution = 10);
     void setDutyCycleFromUs(uint32_t us);
-    void start();
+    /** @return false when the PWM is not available on this pin: see init() */
+    bool start();
     void stop();
 
   private:
     bool isStart;
+    bool ready;
     PinName pinName;
     uint32_t timFunction;
     uint32_t frequency;

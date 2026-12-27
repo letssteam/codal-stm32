@@ -3,26 +3,43 @@
 #include <cmath>
 
 #include "PeripheralPins.h"
+#include "STM32LowLevelTimer.h"
 
 using namespace codal;
 
 STM32PWM::STM32PWM(PinName pin, uint32_t frequency)
-    : isStart{false}, pinName{pin}, timFunction{pinmap_find_function(pinName, PinMap_TIM)}, frequency{frequency}
+    : isStart{false},
+      ready{false},
+      pinName{pin},
+      timFunction{pinmap_find_function(pinName, PinMap_TIM)},
+      frequency{frequency}
 {
-    init();
+    // No hardware here: this object exists for every pin that could do PWM, used or not.
+    memset(&htim, 0, sizeof(htim));
+    memset(&sConfigOC, 0, sizeof(sConfigOC));
+    memset(&sMasterConfig, 0, sizeof(sMasterConfig));
+    setFrequency(frequency);
 }
 
-void STM32PWM::init()
+bool STM32PWM::init()
 {
+    TIM_TypeDef* timer = (TIM_TypeDef*)pinmap_peripheral(pinName, PinMap_TIM);
+
+    // The timer of the system clock is not ours: its prescaler gives the microsecond.
+    if (stm32_timer_is_reserved(timer)) return false;
+
     GPIO_InitTypeDef GPIO_InitStruct;
     uint32_t fct = pinmap_find_function(pinName, PinMap_TIM);
+
+    // the duty cycle asked before the first start is kept
+    const uint32_t pulse = sConfigOC.Pulse;
 
     memset(&htim, 0, sizeof(htim));
     memset(&sConfigOC, 0, sizeof(sConfigOC));
     memset(&sMasterConfig, 0, sizeof(sMasterConfig));
     memset(&GPIO_InitStruct, 0, sizeof(GPIO_InitStruct));
 
-    htim.Instance               = (TIM_TypeDef*)pinmap_peripheral(pinName, PinMap_TIM);
+    htim.Instance               = timer;
     htim.Init.Prescaler         = 0;
     htim.Init.CounterMode       = TIM_COUNTERMODE_UP;
     htim.Init.Period            = 65'535;
@@ -40,7 +57,7 @@ void STM32PWM::init()
     }
 
     sConfigOC.OCMode     = TIM_OCMODE_PWM1;
-    sConfigOC.Pulse      = 30'000;
+    sConfigOC.Pulse      = pulse;
     sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
     if (HAL_TIM_PWM_ConfigChannel(&htim, &sConfigOC, getTimChannel(STM_PIN_CHANNEL(timFunction))) != HAL_OK) {
@@ -59,6 +76,8 @@ void STM32PWM::init()
     HAL_GPIO_Init(get_GPIO_Port(STM_PORT(pinName)), &GPIO_InitStruct);
 
     setFrequency(frequency);
+    ready = true;
+    return true;
 }
 
 void STM32PWM::setFrequency(uint32_t freq)
@@ -104,9 +123,10 @@ void STM32PWM::setDutyCycleFromUs(uint32_t us)
     if (isStart) restart();
 }
 
-void STM32PWM::start()
+bool STM32PWM::start()
 {
-    if (isStart) return;
+    if (isStart) return true;
+    if (!ready && !init()) return false;
 
     if (HAL_TIM_PWM_Init(&htim) != HAL_OK) {
         Error_Handler();
@@ -119,6 +139,7 @@ void STM32PWM::start()
     HAL_TIM_PWM_Start(&htim, getTimChannel(STM_PIN_CHANNEL(timFunction)));
 
     isStart = true;
+    return true;
 }
 
 void STM32PWM::stop()

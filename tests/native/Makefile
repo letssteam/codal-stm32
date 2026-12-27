@@ -6,7 +6,15 @@
 UNITY_COMMIT := cbcd08fa7de711053a3deec6339ee89cad5d2697
 UNITY        := .build/unity-$(UNITY_COMMIT)
 SUITES       := $(patsubst %/test_main.cpp,%,$(wildcard test_*/test_main.cpp))
-FLAGS        := -g -O1 -Wall -Wextra -Werror -I../../inc -I$(UNITY)/src
+
+# The sources of the library that each suite needs, from source/. None for a header.
+SOURCES_test_ble_advertising := $(addprefix drivers/Bluetooth/,AdvertisingData.cpp BLEAdvertisingReport.cpp BLERemoteDevice.cpp)
+SOURCES_test_ble_hci         := $(addprefix drivers/Bluetooth/,HCI.cpp BLEDevice.cpp) $(SOURCES_test_ble_advertising)
+
+# helpers/ comes first: its fakes stand for the headers of the board. char is unsigned on ARM.
+BLUETOOTH    := ../../inc/drivers/Bluetooth
+INCLUDES     := -Ihelpers -I../../inc -I$(BLUETOOTH) -I$(BLUETOOTH)/utils -I$(BLUETOOTH)/builders -isystem $(UNITY)/src
+FLAGS        := -g -O1 -funsigned-char -Wall -Wextra -Werror -Wno-unused-parameter $(INCLUDES)
 SANITIZERS   := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 
 .PHONY: test-native test-native-asan clean
@@ -23,7 +31,7 @@ test-native-asan: $(SUITES:%=.build/asan/%)
 define BUILD
 @mkdir -p $(@D)
 $(CC) $(FLAGS) -c $(UNITY)/src/unity.c -o $@.unity.o
-$(CXX) -std=c++17 $(FLAGS) $< $@.unity.o -o $@
+$(CXX) -std=c++17 $(FLAGS) $< $(addprefix ../../source/,$(SOURCES_$(@F))) $@.unity.o -o $@
 endef
 
 .build/plain/%: %/test_main.cpp $(UNITY) FORCE

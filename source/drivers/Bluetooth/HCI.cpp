@@ -1,7 +1,7 @@
 #include "HCI.h"
 
+#include <algorithm>
 #include <cstring>
-#include <queue>
 
 #include "CodalFiber.h"
 #include "ble_utils.h"
@@ -12,6 +12,8 @@ constexpr uint32_t EXPIRATION_PACKETS_MS   = 10'000;
 constexpr uint32_t TIMEOUT_COMMAND_MS      = 1'000;
 constexpr size_t MAX_ADV_REPORT_DEQUE_SIZE = 32;
 constexpr size_t MAX_EVENT_LIST_SIZE       = 32;
+constexpr uint8_t MAX_ADV_DATA_SIZE        = 31;
+constexpr size_t MIN_ADV_REPORT_SIZE       = 12;  // without any advertising data
 
 /*  BLUENRG SPI OPERATION */
 constexpr uint8_t BLUENRG_WRITE_OP = 0x0A;
@@ -35,34 +37,37 @@ void HCI::poll()
     }
 
     isPollLocked = true;
-    std::queue<uint8_t> buffer;
 
-    for (uint8_t nbBytes = available(); nbBytes > 0 && buffer.size() < MAX_BUFFER_POLL_SIZE; nbBytes = available()) {
+    // What is received may stop in the middle of a packet: the rest comes at a later poll.
+    size_t nbReceived = 0;
+    for (uint8_t nbBytes = available(); nbBytes > 0 && nbReceived < MAX_BUFFER_POLL_SIZE; nbBytes = available()) {
         if (isDebug) printf("[poll] Available bytes : %d\r\n", nbBytes);
 
         uint8_t tmpBuf[nbBytes] = {0x00};
         readBytes(tmpBuf, nbBytes);
 
-        for (uint8_t i = 0; i < nbBytes; ++i) buffer.push(tmpBuf[i]);
+        received.insert(received.end(), tmpBuf, tmpBuf + nbBytes);
+        nbReceived += nbBytes;
     }
 
-    while (!buffer.empty()) {
-        uint8_t typeByte = buffer.front();
-        buffer.pop();
+    while (!received.empty()) {
+        const uint8_t typeByte  = received.front();
+        const size_t headerSize = typeByte == HCI_EVENT_PKT ? 3 : typeByte == HCI_ASYNCDATA_PKT ? 5 : 1;
+        if (received.size() < headerSize) break;
+
+        size_t length = 0;
+        if (typeByte == HCI_EVENT_PKT) length = received[2];
+        if (typeByte == HCI_ASYNCDATA_PKT) length = ((size_t)received[4] << 8) | received[3];
+        if (received.size() < headerSize + length) break;
+
+        const auto params = received.begin() + headerSize;
 
         switch (typeByte) {
             case HCI_EVENT_PKT: {
                 EventPacket pkt;
-                pkt.eventCode = buffer.front();
-                buffer.pop();
-                pkt.length = buffer.front();
-                buffer.pop();
-
-                pkt.params.clear();
-                for (uint8_t i = 0; i < pkt.length; ++i) {
-                    pkt.params.push_back(buffer.front());
-                    buffer.pop();
-                }
+                pkt.eventCode = received[1];
+                pkt.length    = length;
+                pkt.params.assign(params, params + length);
 
                 pkt.time = getCurrentMillis();
 
@@ -78,33 +83,25 @@ void HCI::poll()
                 }
 
                 if (isDebug) {
-                    printf("[poll] received event : [0x%0.2x] - %d bytes\r\n", pkt.eventCode, pkt.params.size());
+                    printf("[poll] received event : [0x%02x] - %d bytes\r\n", pkt.eventCode, (int)pkt.params.size());
                     printf("\tParams: ");
-                    for (auto v : pkt.params) printf("0x%0.2x ", v);
+                    for (auto v : pkt.params) printf("0x%02x ", v);
                     printf("\r\n");
                 }
             } break;
 
-            case HCI_ASYNCDATA_PKT: {  // HANDLE (12 bits) + PB Flag (2bits) + BC Flag (2 bits) = 16 bits (2 bytes)
-                buffer.pop();
-                buffer.pop();
-                uint8_t lengthLSB = buffer.front();
-                buffer.pop();
-                uint8_t lengthMSB = buffer.front();
-                buffer.pop();
-                uint16_t length = (((uint16_t)lengthMSB) << 8) | lengthLSB;
-
+            case HCI_ASYNCDATA_PKT:  // HANDLE (12 bits) + PB Flag (2bits) + BC Flag (2 bits) = 16 bits (2 bytes)
                 if (isDebug)
-                    printf("[poll] received data : not implemented (%d bytes length / %d bytes remaining)\r\n", length,
-                           buffer.size());
-
-                for (uint16_t i = 0; i < length && !buffer.empty(); ++i) buffer.pop();
-            } break;
+                    printf("[poll] received data : not implemented (%d bytes length / %d bytes remaining)\r\n",
+                           (int)length, (int)(received.size() - headerSize - length));
+                break;
 
             default:
-                if (isDebug) printf("[poll] unknown message type : 0x%0.2X\r\n", typeByte);
+                if (isDebug) printf("[poll] unknown message type : 0x%02X\r\n", typeByte);
                 break;
         }
+
+        received.erase(received.begin(), params + length);
     }
 
     if (isDebug) printf("[poll] No data availables....\r\n\r\n");
@@ -116,7 +113,7 @@ void HCI::poll()
 bool HCI::resetSoftware()
 {
     auto result = sendCommand(OpCodeCommand::RESET);
-    return result.size() > 0 && result.front() > 0;
+    return !result.empty() && result.front() == 0x00;
 }
 
 std::array<uint32_t, 2> HCI::readBD_ADDR()
@@ -239,8 +236,9 @@ int8_t HCI::leReadAdvertisingPhysicalChannelTxPower()
 
 bool HCI::leSetAdvertisingData(uint8_t significantSize, uint8_t* data)
 {
-    uint8_t tmp[32] = {significantSize, 0x00};
-    memcpy(tmp + 1, data, significantSize);
+    uint8_t tmp[1 + MAX_ADV_DATA_SIZE] = {0x00};
+    tmp[0]                             = std::min(significantSize, MAX_ADV_DATA_SIZE);
+    memcpy(tmp + 1, data, tmp[0]);
 
     auto result = sendCommand(OpCodeCommand::LE_SET_ADV_DATA, 32, tmp);
 
@@ -249,8 +247,9 @@ bool HCI::leSetAdvertisingData(uint8_t significantSize, uint8_t* data)
 
 bool HCI::leSetScanResponseData(uint8_t significantSize, uint8_t* data)
 {
-    uint8_t tmp[32] = {significantSize, 0x00};
-    memcpy(tmp + 1, data, significantSize);
+    uint8_t tmp[1 + MAX_ADV_DATA_SIZE] = {0x00};
+    tmp[0]                             = std::min(significantSize, MAX_ADV_DATA_SIZE);
+    memcpy(tmp + 1, data, tmp[0]);
 
     auto result = sendCommand(OpCodeCommand::LE_SET_SCAN_RESP_DATA, 32, tmp);
 
@@ -336,6 +335,8 @@ void HCI::handleLeEvent(EventPacket pkt)
 
     switch (pkt.params[0]) {
         case LE_EVENT_ADVERTISING_REPORT: {
+            if (pkt.params.size() < MIN_ADV_REPORT_SIZE) break;
+
             if (advertisingReports.size() > MAX_ADV_REPORT_DEQUE_SIZE) {
                 advertisingReports.pop_front();
             }

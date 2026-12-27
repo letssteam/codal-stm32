@@ -1,10 +1,15 @@
 #include "BLEAdvertisingReport.h"
 
-#include <cstdio>
+#include <algorithm>
 
 #include "ble_utils.h"
 
 using namespace std;
+
+// Position of the fields in the event
+constexpr size_t ADDRESS     = 4;
+constexpr size_t DATA_LENGTH = 10;
+constexpr size_t DATA        = 11;
 
 BLEAdvertisingReport::BLEAdvertisingReport(vector<uint8_t>& eventData)
     : rssi(0x7B), address(0, 0), flags(0xFF), name("")
@@ -19,48 +24,49 @@ BLEAdvertisingReport::BLEAdvertisingReport(vector<uint8_t>& eventData)
     // uint8_t numReport = eventData[1];
     // uint8_t eventType   = eventData[2];
     // uint8_t addressType = eventData[3];
-    uint32_t addressLSB =
-        ((uint32_t)eventData[7] << 24) | ((uint32_t)eventData[6] << 16) | ((uint32_t)eventData[5] << 8) | eventData[4];
-    uint32_t addressMSB = ((uint32_t)eventData[9] << 8) | eventData[8];
-    uint8_t dataLength  = eventData[10];
-    rssi                = eventData[11 + dataLength];
+    if (eventData.size() < DATA) return;
+
+    const uint8_t* a    = eventData.data() + ADDRESS;
+    uint32_t addressLSB = ((uint32_t)a[3] << 24) | ((uint32_t)a[2] << 16) | ((uint32_t)a[1] << 8) | a[0];
+    uint32_t addressMSB = ((uint32_t)a[5] << 8) | a[4];
     address             = BLEAddress(addressMSB, addressLSB);
 
-    uint8_t dataIdx     = 11;
-    while (dataIdx < dataLength + 11) {
-        uint8_t adLength    = eventData[dataIdx++];
-        GAP_DataType adType = static_cast<GAP_DataType>(eventData[dataIdx]);
+    // The advertising data comes from any device nearby: no length in it can be trusted.
+    const size_t announcedEnd = DATA + eventData[DATA_LENGTH];
+    const size_t end          = min(announcedEnd, eventData.size());
+    if (announcedEnd < eventData.size()) rssi = eventData[announcedEnd];
 
-        switch (adType) {
+    for (size_t i = DATA; i < end;) {
+        // the length counts the type and the value, not itself; 0 ends the data
+        const size_t length = eventData[i++];
+        if (length == 0 || length > end - i) break;
+
+        const uint8_t* value   = eventData.data() + i + 1;
+        const size_t valueSize = length - 1;
+
+        switch (static_cast<GAP_DataType>(eventData[i])) {
             case GAP_DataType::FLAGS:
-                flags = eventData[dataIdx + 1];
+                if (valueSize >= 1) flags = value[0];
                 break;
 
             case GAP_DataType::COMPLETE_LOCAL_NAME:
                 name.clear();
-                name.resize(adLength - 1);
-                for (uint8_t i = 1; i < adLength; ++i) {
-                    name[i - 1] = BLE_Utils::safeChar(eventData[dataIdx + i]);
-                }
+                for (size_t n = 0; n < valueSize; ++n) name.push_back(BLE_Utils::safeChar(value[n]));
                 break;
 
-            case GAP_DataType::SERVICE_DATA: {
-                GAPServiceData data(adLength - 3);
-
-                data.uuid = ((uint16_t)eventData[dataIdx + 2] << 8) | eventData[dataIdx + 1];
-
-                for (int i = 3; i < adLength; ++i) {
-                    data.data[i - 3] = eventData[dataIdx + i];
+            case GAP_DataType::SERVICE_DATA:
+                if (valueSize >= 2) {
+                    GAPServiceData data;
+                    data.uuid = ((uint16_t)value[1] << 8) | value[0];
+                    data.data.assign(value + 2, value + valueSize);
+                    serviceData.push_back(data);
                 }
-                serviceData.push_back(data);
-            } break;
+                break;
 
             default:
                 break;
         }
 
-        if (adLength > 0) {
-            dataIdx += adLength;
-        }
+        i += length;
     }
 }

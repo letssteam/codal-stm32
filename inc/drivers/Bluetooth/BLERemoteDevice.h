@@ -5,7 +5,7 @@
 
 class BLERemoteDevice {
   public:
-    BLERemoteDevice() : address(0, 0), name("") {}
+    BLERemoteDevice() : rssi(0), address(0, 0), name("") {}
 
     BLEAddress getAddress() { return address; }
     std::string getName() { return name; }

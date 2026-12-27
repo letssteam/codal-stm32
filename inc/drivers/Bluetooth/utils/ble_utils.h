@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -23,7 +24,7 @@ class BLE_Utils {
     {
         printf("%s", prefix.c_str());
         for (uint8_t i = 0; i < size; i++) {
-            printf("0x%0.2X ", values[i]);
+            printf("0x%02X ", values[i]);
 
             if ((i + 1) % 8 == 0) {
                 printf("%s%s", newline.c_str(), prefix.c_str());
@@ -33,10 +34,10 @@ class BLE_Utils {
         printf("%s", newline.c_str());
     }
 
-    static void printHex(uint8_t val) { printf("0x%0.2X", val); }
-    static void printHex(uint16_t val) { printf("0x%0.4X", val); }
-    static void printHex(uint32_t val) { printf("0x%0.8X", val); }
-    static void printHex(uint32_t msb, uint32_t lsb) { printf("0x%0.8X%0.8X", msb, lsb); }
+    static void printHex(uint8_t val) { printf("0x%02X", val); }
+    static void printHex(uint16_t val) { printf("0x%04X", val); }
+    static void printHex(uint32_t val) { printf("0x%08X", val); }
+    static void printHex(uint32_t msb, uint32_t lsb) { printf("0x%08X%08X", msb, lsb); }
 
     static std::string hexToString(uint8_t val, char separator = 0) { return hexToString(val, (uint8_t)1, separator); }
     static std::string hexToString(uint16_t val, char separator = 0) { return hexToString(val, (uint8_t)2, separator); }
@@ -46,9 +47,9 @@ class BLE_Utils {
         std::string result;
 
         for (int8_t i = nbBytes - 1; i >= 0; --i) {
-            char buffer[2] = {0};
+            char buffer[3] = {0};
             uint8_t tmp    = (val >> (i * 8)) & 0x000000FF;
-            sprintf(buffer, "%0.2X", tmp);
+            snprintf(buffer, sizeof(buffer), "%02X", tmp);
             result.append(buffer);
 
             if (separator != 0) result.push_back(separator);

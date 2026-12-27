@@ -2,6 +2,8 @@
 #   make test-native        every suite
 #   make test-native-asan   the same under AddressSanitizer and UndefinedBehaviorSanitizer
 
+#   make test-arm           the suites that need an ARM processor, emulated: arm-linux-gnueabihf-g++ and qemu-arm
+
 # Unity v2.6.1
 UNITY_COMMIT := cbcd08fa7de711053a3deec6339ee89cad5d2697
 UNITY        := .build/unity-$(UNITY_COMMIT)
@@ -44,13 +46,20 @@ HAL_FLAGS    := -DSTM32WBxx -DSTM32WB55xx -DHAL_I2C_MODULE_ENABLED -DVARIANT_H='
 
 SANITIZERS   := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 
-.PHONY: test-native test-native-asan clean
+# The code in assembly. A Cortex-A7 runs the instructions of the Cortex-M4 that it uses.
+ARM_SUITES   := $(patsubst %/test_main.cpp,%,$(wildcard arm_*/test_main.cpp))
+ARM_FLAGS    := -g -O1 -static -Wl,--no-warn-execstack -mcpu=cortex-a7 -mthumb -mfpu=neon-vfpv4 -mfloat-abi=hard -Wall -Wextra -Werror -I../../inc -isystem $(UNITY)/src
+
+.PHONY: test-native test-native-asan test-arm clean
 
 test-native: $(SUITES:%=.build/plain/%)
 	@set -e; for suite in $^; do echo "== $$suite"; ./$$suite; done
 
 test-native-asan: $(SUITES:%=.build/asan/%)
 	@set -e; for suite in $^; do echo "== $$suite"; ./$$suite; done
+
+test-arm: $(ARM_SUITES:%=.build/arm/%)
+	@set -e; for suite in $^; do echo "== $$suite"; qemu-arm ./$$suite; done
 
 .build/asan/%: FLAGS += $(SANITIZERS)
 
@@ -67,6 +76,11 @@ endef
 
 .build/asan/%: %/test_main.cpp $(UNITY) FORCE
 	$(BUILD)
+
+.build/arm/%: %/test_main.cpp $(UNITY) FORCE
+	@mkdir -p $(@D)
+	arm-linux-gnueabihf-gcc $(ARM_FLAGS) -c $(UNITY)/src/unity.c -o $@.unity.o
+	arm-linux-gnueabihf-g++ -std=c++17 $(ARM_FLAGS) $< ../../asm/CortexContextSwitch.S $@.unity.o -o $@
 
 $(UNITY):
 	git init -q $@.tmp

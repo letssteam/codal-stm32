@@ -31,3 +31,6 @@ build/
 *.exe
 *.out
 *.app
+
+# Tests on the computer
+tests/native/.build/

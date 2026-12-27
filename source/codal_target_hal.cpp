@@ -79,7 +79,8 @@ extern "C" void assert_failed(uint8_t* file, uint32_t line)
     target_panic(920);
 }
 
-__attribute__((weak)) void target_panic(int statusCode)
+// Not weak: codal-core has a weak, silent one, and the linker would keep whichever comes first.
+void target_panic(int statusCode)
 {
     target_disable_irq();
 
@@ -93,6 +94,7 @@ void target_init()
     init_Handlers();
     init();
     SystemClock_Config();
+    codal_stm32_stack_guard_enable();
     /* System interrupt init*/
     /* MemoryManagement_IRQn interrupt configuration */
     HAL_NVIC_SetPriority(MemoryManagement_IRQn, 0, 0);

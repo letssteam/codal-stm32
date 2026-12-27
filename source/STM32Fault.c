@@ -22,6 +22,40 @@ typedef struct {
 
 #define REPORT_PERIOD_MS 3000U
 
+// Bytes forbidden at the bottom of the stack: a power of two, 32 at least, that divides the address
+// of the limit of the stack. Larger than the frame of most functions, or a call could step over it.
+#ifndef DEVICE_STACK_GUARD_SIZE
+    #define DEVICE_STACK_GUARD_SIZE 128
+#endif
+
+// The registers were not pushed: the stack pointer was in forbidden or missing memory.
+#define CFSR_STACKING_FAILED ((1U << 4) | (1U << 12))
+
+void codal_stm32_stack_guard_enable(void)
+{
+#if defined(__MPU_PRESENT) && (__MPU_PRESENT == 1U) && defined(DEVICE_STACK_BASE) && defined(DEVICE_STACK_SIZE) && \
+    (DEVICE_STACK_GUARD_SIZE >= 32)
+    const uint32_t limit = (uint32_t)(DEVICE_STACK_BASE) - (uint32_t)(DEVICE_STACK_SIZE);
+    const uint32_t size  = (uint32_t)(DEVICE_STACK_GUARD_SIZE);
+
+    if ((size & (size - 1U)) != 0 || (limit & (size - 1U)) != 0) return;
+
+    uint32_t exponent = 0;
+    while ((1U << exponent) < size) exponent++;
+
+    __DMB();
+    MPU->CTRL = 0;
+    MPU->RNR  = 7;  // the region with the highest priority
+    MPU->RBAR = limit;
+    // no access, no execution, 2^(SIZE + 1) bytes
+    MPU->RASR = MPU_RASR_XN_Msk | ((exponent - 1U) << MPU_RASR_SIZE_Pos) | MPU_RASR_ENABLE_Msk;
+    // everything else keeps the default memory map; the unit is off inside the fault handlers
+    MPU->CTRL = MPU_CTRL_PRIVDEFENA_Msk | MPU_CTRL_ENABLE_Msk;
+    __DSB();
+    __ISB();
+#endif
+}
+
 static void put(const char* text)
 {
     uint32_t n = 0;
@@ -158,7 +192,12 @@ static void put_fault_report(void)
     put_field(" exc_return=", codal_stm32_fault.exc_return);
     put("\r\n");
     put_stack(codal_stm32_fault.sp);
-    put("  Look pc and lr up in the map or with addr2line.\r\n");
+    if (codal_stm32_fault.cfsr & CFSR_STACKING_FAILED) {
+        put("  The registers could not be saved on the stack: pc, lr and r0 to r12 above are not known.\r\n");
+    }
+    else {
+        put("  Look pc and lr up in the map or with addr2line.\r\n");
+    }
 }
 
 // A frame is read only where there is memory: a wild stack pointer is a likely cause of the fault.
@@ -189,7 +228,10 @@ __attribute__((used, noreturn)) void codal_stm32_fault_report(const uint32_t* st
     codal_stm32_fault.exc_return = exc_return;
 
     const uint32_t frame_address = (uint32_t)stacked;
-    const int readable           = frame_readable(frame_address);
+    // When the stacking itself failed, the processor still moved the stack pointer: what is
+    // there is not a frame.
+    const int stacking_failed = (codal_stm32_fault.cfsr & CFSR_STACKING_FAILED) != 0;
+    const int readable        = !stacking_failed && frame_readable(frame_address);
     if (readable) {
         const exception_frame_t* frame = (const exception_frame_t*)stacked;
         codal_stm32_fault.r0           = frame->r0;
@@ -213,12 +255,17 @@ __attribute__((used, noreturn)) void codal_stm32_fault_report(const uint32_t* st
     }
     codal_stm32_fault.magic = CODAL_STM32_FAULT_MAGIC;
 
-    // With a debugger attached, stop here: `codal_stm32_fault` holds everything.
+    // No breakpoint by default: the debug probe of the board leaves the debug mode on after it
+    // programs the flash, and the processor would stop here, silent, on every board.
+#ifdef CODAL_STM32_FAULT_BREAK
     if (CoreDebug->DHCSR & CoreDebug_DHCSR_C_DEBUGEN_Msk) __asm volatile("bkpt 1");
+#endif
 
     while (1) {
         put_fault_report();
-        if (!readable) put("  The stack pointer is outside of the memory: the registers could not be read.\r\n");
+        if (!readable && !stacking_failed) {
+            put("  The stack pointer is outside of the memory: the registers could not be read.\r\n");
+        }
         wait_ms(REPORT_PERIOD_MS);
     }
 }

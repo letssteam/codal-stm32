@@ -36,6 +36,13 @@ extern volatile codal_stm32_fault_t codal_stm32_fault;
 void codal_stm32_panic_report(int statusCode) __attribute__((noreturn));
 
 /**
+ * Forbids the lowest bytes of the stack (DEVICE_STACK_GUARD_SIZE, 128 by default, 0 for none) with
+ * the memory protection unit. A stack that overflows then faults there, with a report, instead of
+ * silently writing over the heap and the variables below it.
+ */
+void codal_stm32_stack_guard_enable(void);
+
+/**
  * Writes on the serial port of the board without interrupts nor timers.
  * @return 0 when no serial port is ready
  */

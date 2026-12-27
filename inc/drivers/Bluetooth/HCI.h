@@ -239,6 +239,7 @@ class HCI {
 
   private:
     bool isPollLocked;
+    std::deque<uint8_t> received;  // the beginning of a packet whose end has not come yet
 
     void cleanPackets();
 };

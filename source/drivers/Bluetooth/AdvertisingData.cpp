@@ -1,5 +1,7 @@
 #include "AdvertisingData.h"
 
+#include <algorithm>
+
 #include "GAP_const.h"
 #include "ble_utils.h"
 
@@ -17,26 +19,25 @@ std::array<uint8_t, 31> AdvertisingData::toData()
         result[index++] = flags;
     }
 
-    // local name (complete)
+    // local name: complete, or its beginning when it does not fit
     if (!localName.empty()) {
-        result[index++] = localName.size() + 1;
-        result[index++] = (uint8_t)GAP_DataType::COMPLETE_LOCAL_NAME;
+        const size_t size = std::min(localName.size(), result.size() - index - 2);
+        const bool isCut  = size < localName.size();
+        result[index++]   = size + 1;
+        result[index++]   = (uint8_t)(isCut ? GAP_DataType::SHORT_LOCAL_NAME : GAP_DataType::COMPLETE_LOCAL_NAME);
 
-        for (auto it = localName.begin(); it != localName.end() && index < 31; it++) {
-            result[index++] = (uint8_t)*it;
-        }
+        for (size_t i = 0; i < size; ++i) result[index++] = (uint8_t)localName[i];
     }
 
     // Send user data
     if (!userdata.empty() && index < 28) {
-        result[index++] = userdata.size() + 1 + 2;
-        result[index++] = (uint8_t)GAP_DataType::SERVICE_DATA;
-        result[index++] = BLE_Utils::getLsb(SERVICEDTA_UUID);
-        result[index++] = BLE_Utils::getMsb(SERVICEDTA_UUID);
+        const size_t size = std::min(userdata.size(), result.size() - index - 4);
+        result[index++]   = size + 1 + 2;
+        result[index++]   = (uint8_t)GAP_DataType::SERVICE_DATA;
+        result[index++]   = BLE_Utils::getLsb(SERVICEDTA_UUID);
+        result[index++]   = BLE_Utils::getMsb(SERVICEDTA_UUID);
 
-        for (auto it = userdata.begin(); it != userdata.end() && index < 31; it++) {
-            result[index++] = (uint8_t)*it;
-        }
+        for (size_t i = 0; i < size; ++i) result[index++] = (uint8_t)userdata[i];
     }
 
     significantPartSize = index;

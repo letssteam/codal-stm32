@@ -12,7 +12,8 @@ BLEDevice::BLEDevice(HCI* hci)
     for (uint8_t i = 0; i < 6; ++i) {
         random_address[i] = codal::random(256);
     }
-    random_address[5] &= 0b1100'0000;
+    // the two high bits of a static random address are always 1
+    random_address[5] |= 0b1100'0000;
 }
 
 BLEDevice::~BLEDevice() {}

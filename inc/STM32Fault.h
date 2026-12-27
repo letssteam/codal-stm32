@@ -33,7 +33,7 @@ typedef struct {
 extern volatile codal_stm32_fault_t codal_stm32_fault;
 
 /** Writes the report of a panic on the serial port, again and again. Never returns. */
-void codal_stm32_panic_report(int statusCode) __attribute__((noreturn));
+void codal_stm32_panic_report(int statusCode, uint32_t caller) __attribute__((noreturn));
 
 /**
  * Forbids the lowest bytes of the stack (DEVICE_STACK_GUARD_SIZE, 128 by default, 0 for none) with

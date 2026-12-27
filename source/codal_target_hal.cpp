@@ -82,11 +82,13 @@ extern "C" void assert_failed(uint8_t* file, uint32_t line)
 // Not weak: codal-core has a weak, silent one, and the linker would keep whichever comes first.
 void target_panic(int statusCode)
 {
+    const uint32_t caller = (uint32_t)__builtin_return_address(0);
+
     target_disable_irq();
 
     DMESG("*** CODAL PANIC : [%d]", statusCode);
     // Interrupts are off: nothing flushes DMESG any more. The serial port says it instead.
-    codal_stm32_panic_report(statusCode);
+    codal_stm32_panic_report(statusCode, caller);
 }
 
 void target_init()

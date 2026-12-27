@@ -47,8 +47,10 @@ void codal_stm32_stack_guard_enable(void)
     MPU->CTRL = 0;
     MPU->RNR  = 7;  // the region with the highest priority
     MPU->RBAR = limit;
-    // no access, no execution, 2^(SIZE + 1) bytes
-    MPU->RASR = MPU_RASR_XN_Msk | ((exponent - 1U) << MPU_RASR_SIZE_Pos) | MPU_RASR_ENABLE_Msk;
+    // Read only, no execution, 2^(SIZE + 1) bytes. Reading stays allowed: the heap of codal-core
+    // ends where the stack begins, and its allocator reads the word after its last block.
+    MPU->RASR = MPU_RASR_XN_Msk | (6U << MPU_RASR_AP_Pos) | ((exponent - 1U) << MPU_RASR_SIZE_Pos) |
+                MPU_RASR_ENABLE_Msk;
     // everything else keeps the default memory map; the unit is off inside the fault handlers
     MPU->CTRL = MPU_CTRL_PRIVDEFENA_Msk | MPU_CTRL_ENABLE_Msk;
     __DSB();
@@ -270,13 +272,13 @@ __attribute__((used, noreturn)) void codal_stm32_fault_report(const uint32_t* st
     }
 }
 
-void codal_stm32_panic_report(int statusCode)
+void codal_stm32_panic_report(int statusCode, uint32_t caller)
 {
     __disable_irq();
 
     codal_stm32_fault.exception = (uint32_t)statusCode;
     codal_stm32_fault.sp        = __get_MSP();
-    codal_stm32_fault.lr        = (uint32_t)__builtin_return_address(0);
+    codal_stm32_fault.lr        = caller;
     codal_stm32_fault.magic     = CODAL_STM32_PANIC_MAGIC;
 
     while (1) {

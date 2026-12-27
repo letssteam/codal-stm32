@@ -17,8 +17,8 @@ class HCI_SharedMemory : public HCI {
   protected:
     std::vector<uint8_t> sendCommand(OpCodeCommand command, uint8_t nbArgs, const uint8_t* args) override final;
 
-    void readBytes(uint8_t* data, uint8_t size) override final {}
-    uint8_t available() override final { return 0; }
+    void readBytes(uint8_t* data, uint8_t size) override final;
+    uint8_t available() override final;
 
   private:
     void start_ble_rf(void);

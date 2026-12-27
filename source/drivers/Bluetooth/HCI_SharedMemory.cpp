@@ -1,7 +1,7 @@
 #include "HCI_SharedMemory.h"
 
 #if defined(STM32WBxx)
-    #include "BleEventQueue.h"
+    #include "BleInbox.h"
     #include "app_conf.h"
     #include "clock.h"
     #include "hw.h"
@@ -32,7 +32,7 @@ volatile bool sys_event; /* true : M0 core is already up and running */
 
 constexpr uint32_t BLE_IPCC_TIMEOUT     = 1'000;
 constexpr uint32_t SEND_COMMAND_TIMEOUT = 3'000;
-static BleEventQueue received_events;
+static BleInbox inbox;
 
 /*  returns true if sys_event was received, false otherwise */
 static bool sysevt_wait(void)
@@ -92,7 +92,7 @@ void evt_received(TL_EvtPacket_t* hcievt)
 {
     if (hcievt->evtserial.type == TL_BLEEVT_PKT_TYPE) {
         const TL_Evt_t& evt = hcievt->evtserial.evt;
-        received_events.push(evt.evtcode, evt.payload, evt.plen);
+        inbox.receive(evt.evtcode, evt.payload, evt.plen);
     }
 
     /*  In case Event belongs to the Evt Pool we need to inform  */
@@ -103,11 +103,11 @@ void evt_received(TL_EvtPacket_t* hcievt)
 }
 
 /* the interrupt that receives the events must not add one meanwhile */
-static void remove_first_event()
+static void drop(void (BleInbox::*what)())
 {
     const uint32_t primask = __get_PRIMASK();
     __disable_irq();
-    received_events.pop();
+    (inbox.*what)();
     __set_PRIMASK(primask);
 }
 
@@ -133,6 +133,9 @@ bool HCI_SharedMemory::init()
 
 vector<uint8_t> HCI_SharedMemory::sendCommand(OpCodeCommand command, uint8_t nbArgs, const uint8_t* args)
 {
+    /* the late answer of a command that is no longer waited for */
+    while (inbox.hasAnswer()) drop(&BleInbox::dropAnswer);
+
     BleCmdBuffer.cmdserial.type        = 0x01;
     BleCmdBuffer.cmdserial.cmd.cmdcode = (uint16_t)command;
     BleCmdBuffer.cmdserial.cmd.plen    = nbArgs;
@@ -140,20 +143,28 @@ vector<uint8_t> HCI_SharedMemory::sendCommand(OpCodeCommand command, uint8_t nbA
     TL_BLE_SendCmd(NULL, 0);
 
     for (uint32_t start = getCurrentMillis(); getCurrentMillis() - start < SEND_COMMAND_TIMEOUT;) {
-        if (received_events.empty()) continue;
+        if (!inbox.hasAnswer()) continue;
 
+        const bool isExpected = inbox.answerOpcode() == (uint16_t)command;
         vector<uint8_t> answer;
-        const uint8_t size = received_events.size();
-        if (received_events.code() != 0xFF && size >= 4) {
-            const uint8_t* payload = received_events.payload();
-            answer.assign(payload + 3, payload + size);
-        }
-        remove_first_event();
+        if (isExpected) answer.assign(inbox.answer(), inbox.answer() + inbox.answerSize());
+        drop(&BleInbox::dropAnswer);
 
-        if (!answer.empty()) return answer;
+        if (isExpected) return answer;
     }
 
     return vector<uint8_t>();
+}
+
+uint8_t HCI_SharedMemory::available()
+{
+    return inbox.available();
+}
+
+void HCI_SharedMemory::readBytes(uint8_t* data, uint8_t size)
+{
+    inbox.read(data, size);
+    if (inbox.eventIsRead()) drop(&BleInbox::dropEvent);
 }
 
 void HCI_SharedMemory::start_ble_rf()

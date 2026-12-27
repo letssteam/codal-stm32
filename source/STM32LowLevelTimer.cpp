@@ -62,8 +62,32 @@ extern "C" void TIM5_IRQHandler()
     timer_irq_handler(4);
 }
 
+// The hardware timers owned by a STM32LowLevelTimer.
+static const TIM_TypeDef* reserved_timers[4];
+
+bool codal::stm32_timer_is_reserved(const TIM_TypeDef* timer)
+{
+    for (const TIM_TypeDef* reserved : reserved_timers) {
+        if (reserved == timer) return true;
+    }
+    return false;
+}
+
+static void reserve_timer(const TIM_TypeDef* timer)
+{
+    if (codal::stm32_timer_is_reserved(timer)) return;
+    for (const TIM_TypeDef*& reserved : reserved_timers) {
+        if (reserved == nullptr) {
+            reserved = timer;
+            return;
+        }
+    }
+}
+
 STM32LowLevelTimer::STM32LowLevelTimer(TIM_TypeDef* timer, uint8_t irqn) : LowLevelTimer(4)
 {
+    reserve_timer(timer);
+
     uint32_t index = get_timer_index(timer);
     if (index == UNKNOWN_TIMER) {
         Error_Handler();

@@ -8,6 +8,12 @@
 
 namespace codal {
 
+/**
+ * Tells whether a STM32LowLevelTimer owns this hardware timer. Such a timer counts the time of the
+ * system: nothing else may configure it (a PWM would change its prescaler).
+ */
+bool stm32_timer_is_reserved(const TIM_TypeDef* timer);
+
 class STM32LowLevelTimer : public LowLevelTimer {
   private:
     uint8_t irqN;

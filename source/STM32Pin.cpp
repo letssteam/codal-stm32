@@ -132,9 +132,12 @@ int STM32Pin::setAnalogValue(int value)
     // check if this pin has an analogue mode...
     if (!(PIN_CAPABILITY_ANALOG & capability)) return DEVICE_NOT_SUPPORTED;
 
+    if (pwm == nullptr) return DEVICE_NOT_SUPPORTED;
+
     if (!(status & IO_STATUS_ANALOG_OUT)) {
         disconnect();
-        pwm->init();
+        // not on the timer of the system clock
+        if (!pwm->init()) return DEVICE_NOT_SUPPORTED;
 
         status = IO_STATUS_ANALOG_OUT;
     }
@@ -146,7 +149,7 @@ int STM32Pin::setAnalogValue(int value)
 
     pwm->setFrequency(analogFrequency);
     pwm->setDutyCycleFromResolution(value, ANALOG_PWM_RESOLUTION);
-    pwm->start();
+    if (!pwm->start()) return DEVICE_NOT_SUPPORTED;
 
     return DEVICE_OK;
 }
@@ -218,7 +221,7 @@ int STM32Pin::setServoPulseUs(uint32_t pulseWidthUs)
 
     pwm->setFrequency(PWM_SERVO_FREQ);
     pwm->setDutyCycleFromUs(pulseWidthUs);
-    pwm->start();
+    if (!pwm->start()) return DEVICE_NOT_SUPPORTED;
 
     return DEVICE_OK;
 }

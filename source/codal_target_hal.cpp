@@ -2,6 +2,7 @@
 
 #include "CodalCompat.h"
 #include "CodalDmesg.h"
+#include "ProcessorTcb.h"
 #include "STM32Fault.h"
 #include "STM32InterruptHandlers.h"
 #include "board.h"
@@ -149,31 +150,6 @@ __attribute__((constructor(101))) void premain_target_init()
 #endif
     target_init();
 }
-
-/**
- *  Thread Context for an ARM Cortex core.
- *
- * This is probably overkill, but the ARMCC compiler uses a lot register optimisation
- * in its calling conventions, so better safe than sorry!
- */
-struct PROCESSOR_TCB {
-    uint32_t R0;
-    uint32_t R1;
-    uint32_t R2;
-    uint32_t R3;
-    uint32_t R4;
-    uint32_t R5;
-    uint32_t R6;
-    uint32_t R7;
-    uint32_t R8;
-    uint32_t R9;
-    uint32_t R10;
-    uint32_t R11;
-    uint32_t R12;
-    uint32_t SP;
-    uint32_t LR;
-    uint32_t stack_base;
-};
 
 PROCESSOR_WORD_TYPE fiber_initial_stack_base()
 {

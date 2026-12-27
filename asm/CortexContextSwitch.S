@@ -22,10 +22,25 @@
 @ DEALINGS IN THE SOFTWARE.
 
     .syntax unified
-    .cpu cortex-m0
     .thumb
     .text
     .align 2
+
+@ A function expects S16 to S31 unchanged after a call, and a switch of fiber is a call: they are saved with the
+@ core registers when the code uses the floating point unit. tcb: a register with the TCB; scratch: a free one.
+    .macro  STORE_FLOATS tcb, scratch
+#if defined(__ARM_FP)
+    ADD     \scratch, \tcb, #64
+    VSTM    \scratch, {S16-S31}
+#endif
+    .endm
+
+    .macro  LOAD_FLOATS tcb, scratch
+#if defined(__ARM_FP)
+    ADD     \scratch, \tcb, #64
+    VLDM    \scratch, {S16-S31}
+#endif
+    .endm
 
 @ Export our context switching subroutine as a C function for use in mbed
     .global swap_context
@@ -38,6 +53,7 @@
 @ R2 Contains a pointer to the TCB of the fibre being scheduled in.
 @ R3 Contains a pointer to the base of the stack of the fibre being scheduled in.
 
+    .thumb_func
 swap_context:
 
     @ Write our core registers into the TCB
@@ -76,6 +92,8 @@ swap_context:
     MOV     R4, LR
     STR     R4, [R0,#56]
 
+    STORE_FLOATS R0, R4
+
 store_context_complete:
     @ Finally, Copy the stack. We do this to reduce RAM footprint, as stack is usually very small at the point
     @ of scheduling, but we need a lot of capacity for interrupt handling and other functions.
@@ -101,6 +119,7 @@ store_stack_complete:
     @ Now page in the new context.
     @ Update all registers except the PC. We can also safely ignore the STATUS register, as we're just a fiber scheduler.
     @
+    LOAD_FLOATS R2, R4
     LDR     R4, [R2, #56]
     MOV     LR, R4
     LDR     R6, [R2, #52]
@@ -153,6 +172,7 @@ restore_stack_complete:
 @ R0 Contains a pointer to the TCB of the fibre to snapshot
 @ R1 Contains a pointer to the base of the stack of the fibre being snapshotted
 
+    .thumb_func
 save_context:
 
     @ Write our core registers into the TCB
@@ -187,6 +207,8 @@ save_context:
     MOV     R4, LR
     STR     R4, [R0,#56]
 
+    STORE_FLOATS R0, R4
+
     @ Finally, Copy the stack. We do this to reduce RAM footprint, as stackis usually very small at the point
     @ of sceduling, but we need a lot of capacity for interrupt handling and other functions.
 
@@ -214,6 +236,7 @@ store_stack1:
 
 
 @ R0 Contains a pointer to the TCB of the fiber to snapshot
+    .thumb_func
 save_register_context:
 
     @ Write our core registers into the TCB
@@ -248,6 +271,8 @@ save_register_context:
     MOV     R4, LR
     STR     R4, [R0,#56]
 
+    STORE_FLOATS R0, R4
+
     @ Restore scratch registers.
     LDR     R4, [R0, #16]
 
@@ -255,12 +280,14 @@ save_register_context:
     BX      LR
 
 
+    .thumb_func
 restore_register_context:
 
     @
     @ Now page in the new context.
     @ Update all registers except the PC. We can also safely ignore the STATUS register, as we're just a fiber scheduler.
     @
+    LOAD_FLOATS R0, R4
     LDR     R4, [R0, #56]
     MOV     LR, R4
     LDR     R4, [R0, #52]

@@ -21,3 +21,17 @@ jobs:
 
       - name: Run them under ASan and UBSan
         run: make -C tests/native test-native-asan
+
+  # The code in assembly, on an emulated processor.
+  arm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the ARM compiler and the emulator
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++-arm-linux-gnueabihf qemu-user
+
+      - name: Run the ARM tests
+        run: make -C tests/native test-arm

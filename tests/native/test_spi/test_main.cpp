@@ -121,6 +121,14 @@ void leaves_the_miso_pin_when_disabled()
     TEST_ASSERT_EQUAL(5, fakePins[1].Pin);
 }
 
+void gives_fast_edges_to_the_pins()
+{
+    STM32SPI spi(miso, mosi, sclk);
+    spi.beginTransaction();
+    TEST_ASSERT_EQUAL(3, fakePins.size());
+    for (const auto& pin : fakePins) TEST_ASSERT_EQUAL(GPIO_SPEED_FREQ_VERY_HIGH, pin.Speed);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -132,5 +140,6 @@ int main()
     RUN_TEST(keeps_the_answers_of_write_transaction);
     RUN_TEST(keeps_the_transfer_of_the_model);
     RUN_TEST(leaves_the_miso_pin_when_disabled);
+    RUN_TEST(gives_fast_edges_to_the_pins);
     return UNITY_END();
 }

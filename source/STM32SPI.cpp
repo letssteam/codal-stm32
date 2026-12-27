@@ -57,12 +57,13 @@ void STM32SPI::beginTransaction()
     GPIO_InitTypeDef GPIO_InitStruct;
     GPIO_TypeDef* port;
 
+    // The low speed of a pin stops at a few MHz: the edges as fast as those of pin_function().
     if (pin_sclk != NC) {
         port                      = set_GPIO_Port_Clock(STM_PORT(pin_sclk));
         GPIO_InitStruct.Pin       = STM_LL_GPIO_PIN(pin_sclk);
         GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
         GPIO_InitStruct.Pull      = GPIO_PULLUP;
-        GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_LOW;
+        GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
         GPIO_InitStruct.Alternate = STM_PIN_AFNUM(pinmap_function(pin_sclk, PinMap_SPI_SCLK));
         HAL_GPIO_Init(port, &GPIO_InitStruct);
     }
@@ -72,7 +73,7 @@ void STM32SPI::beginTransaction()
         GPIO_InitStruct.Pin       = STM_LL_GPIO_PIN(pin_mosi);
         GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
         GPIO_InitStruct.Pull      = GPIO_PULLUP;
-        GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_LOW;
+        GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
         GPIO_InitStruct.Alternate = STM_PIN_AFNUM(pinmap_function(pin_mosi, PinMap_SPI_MOSI));
         HAL_GPIO_Init(port, &GPIO_InitStruct);
     }
@@ -82,7 +83,7 @@ void STM32SPI::beginTransaction()
         GPIO_InitStruct.Pin       = STM_LL_GPIO_PIN(pin_miso);
         GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
         GPIO_InitStruct.Pull      = GPIO_PULLUP;
-        GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_LOW;
+        GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
         GPIO_InitStruct.Alternate = STM_PIN_AFNUM(pinmap_function(pin_miso, PinMap_SPI_MISO));
         HAL_GPIO_Init(port, &GPIO_InitStruct);
     }

@@ -150,7 +150,9 @@ extern "C" PUTCHAR_PROTOTYPE
     /* Place your implementation of fputc here */
     /* e.g. write a character to the serial port and Loop until the end of transmission */
     if (default_serial_debug != nullptr && default_serial_debug->isWriteable()) {
-        return default_serial_debug->sendChar(ch);
+        // The transmission is blocking: nothing to sleep for. The default mode (SYNC_SLEEP) gives
+        // the processor away after every character, about 10 ms each.
+        return default_serial_debug->sendChar(ch, codal::SYNC_SPINWAIT);
     }
     return 0;
 }

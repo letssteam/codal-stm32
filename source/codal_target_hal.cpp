@@ -2,6 +2,7 @@
 
 #include "CodalCompat.h"
 #include "CodalDmesg.h"
+#include "STM32Fault.h"
 #include "STM32InterruptHandlers.h"
 #include "board.h"
 #include "codal-core/inc/driver-models/Timer.h"
@@ -83,8 +84,8 @@ __attribute__((weak)) void target_panic(int statusCode)
     target_disable_irq();
 
     DMESG("*** CODAL PANIC : [%d]", statusCode);
-    while (1) {
-    }
+    // Interrupts are off: nothing flushes DMESG any more. The serial port says it instead.
+    codal_stm32_panic_report(statusCode);
 }
 
 void target_init()

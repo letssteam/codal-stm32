@@ -1,5 +1,8 @@
 #include "STM32Serial.h"
 
+#include "STM32Fault.h"
+#include "stm32yyxx_ll_usart.h"
+
 // required for gcc-6 (but not 7!)
 #undef putc
 #undef getc
@@ -132,6 +135,33 @@ void STM32Serial::enableHalfDuplexTransmitter()
 void STM32Serial::enableHalfDuplexReceiver()
 {
     uart_enable_rx(&serial);
+}
+
+bool STM32Serial::writeNow(const char* data, uint32_t length)
+{
+    USART_TypeDef* uart = serial.uart;
+    if (uart == nullptr || !LL_USART_IsEnabled(uart)) return false;
+
+    // The transmitter may be off (half duplex) and its interrupts must stay quiet.
+    LL_USART_DisableIT_TXE(uart);
+    LL_USART_DisableIT_TC(uart);
+    LL_USART_EnableDirectionTx(uart);
+
+    for (uint32_t i = 0; i < length; i++) {
+        // A character lasts 87 µs at 115200 baud: the bound only avoids a dead port.
+        for (volatile uint32_t turns = 200'000; turns != 0 && !LL_USART_IsActiveFlag_TXE(uart); turns = turns - 1) {
+        }
+        LL_USART_TransmitData8(uart, (uint8_t)data[i]);
+    }
+    for (volatile uint32_t turns = 200'000; turns != 0 && !LL_USART_IsActiveFlag_TC(uart); turns = turns - 1) {
+    }
+    return true;
+}
+
+extern "C" int codal_stm32_fault_write(const char* text, uint32_t length)
+{
+    if (default_serial_debug == nullptr) return 0;
+    return default_serial_debug->writeNow(text, length) ? 1 : 0;
 }
 
 #ifdef __GNUC__

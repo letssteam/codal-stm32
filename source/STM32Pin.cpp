@@ -468,8 +468,9 @@ int STM32Pin::enableRiseFallEvents(int eventType)
     this->status |= statusFlag;
 
     if (this->extiAttached && extiRoutedTo(this->name)) {
-        // The line is still ours: unmask it. An edge seen while it was masked is delivered now,
-        // with the present level of the pin.
+        // The line is still ours: unmask it. The edges seen while it was masked are forgotten:
+        // every interrupt from here on is an edge that came after this call.
+        LL_EXTI_ClearFlag_0_31(extiLine(this->name));
         LL_EXTI_EnableIT_0_31(extiLine(this->name));
     }
     else {

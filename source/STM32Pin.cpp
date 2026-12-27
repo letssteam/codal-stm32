@@ -1,13 +1,19 @@
+// The single wire protocols (Jacdac) switch a pin between input, output and edge interrupt within
+// a few microseconds: this file is optimised even when the target is built with -O0.
+#pragma GCC optimize("O2")
+
 #include "STM32Pin.h"
 
 #include "EventModel.h"
 #include "PeripheralPins.h"
 #include "PinConfigured.h"
 #include "analog.h"
+#include "codal_target_hal.h"
 #include "clock.h"
 #include "digital_io.h"
 #include "interrupt.h"
 #include "pins_arduino.h"
+#include "stm32yyxx_ll_exti.h"
 
 using namespace codal;
 
@@ -36,6 +42,49 @@ constexpr uint8_t INTERRUPT_ON_EDGE = 0x01;
 constexpr uint8_t EVT_ON_EDGE       = 0x02;
 constexpr uint8_t EVT_ON_PULSE      = 0x04;
 
+// Priority of the interrupt of a pin in DEVICE_PIN_INTERRUPT_ON_EDGE mode: above the timers and
+// the serial ports, as the single wire protocols expect.
+constexpr uint32_t RAW_IRQ_PRIORITY = 1;
+
+constexpr uint16_t EVENT_STATUS =
+    IO_STATUS_EVENT_ON_EDGE | IO_STATUS_EVENT_PULSE_ON_EDGE | IO_STATUS_INTERRUPT_ON_EDGE;
+
+// Position of a pin in its port (0 to 15) and its EXTI line.
+static inline uint32_t pinPosition(PinNumber name)
+{
+    return STM_PIN(name);
+}
+
+static inline uint32_t extiLine(PinNumber name)
+{
+    return 1UL << pinPosition(name);
+}
+
+// True if the EXTI line of the pin is routed to its port.
+static inline bool extiRoutedTo(PinNumber name)
+{
+#if defined(SYSCFG) && defined(GPIO_GET_INDEX)
+    const uint32_t position = pinPosition(name);
+    const uint32_t selected = (SYSCFG->EXTICR[position >> 2] >> (4 * (position & 3))) & 0xF;
+    return selected == GPIO_GET_INDEX(get_GPIO_Port(STM_PORT(name)));
+#else
+    (void)name;
+    return false;
+#endif
+}
+
+static inline uint32_t llPull(codal::PullMode pull)
+{
+    switch (pull) {
+        case codal::PullMode::Up:
+            return LL_GPIO_PULL_UP;
+        case codal::PullMode::Down:
+            return LL_GPIO_PULL_DOWN;
+        default:
+            return LL_GPIO_PULL_NO;
+    }
+}
+
 static inline uint32_t mapResolution(uint32_t value, uint32_t from, uint32_t to)
 {
     if (from != to) {
@@ -61,6 +110,8 @@ STM32Pin::STM32Pin(int id, PinNumber name, PinCapability capability)
     this->status                = 0x00;
     this->pulseInitialTimestamp = 0;
     this->eventFlags            = 0x0;
+    this->extiAttached          = false;
+    this->gpioReady             = false;
 
     if ((PIN_CAPABILITY_ANALOG & capability) && pin_in_pinmap((PinName)name, PinMap_PWM)) {
         pwm = new STM32PWM((PinName)name, analogFrequency);
@@ -88,6 +139,12 @@ inline PinName to_pinName(PinNumber pin)
 
 void STM32Pin::disconnect()
 {
+    // Mask the edge interrupt: the line stays attached, so that eventOn() gets it back quickly.
+    if (this->eventFlags != 0) {
+        LL_EXTI_DisableIT_0_31(extiLine(this->name));
+        this->eventFlags = 0x0;
+    }
+
     this->status = 0x00;
     if (!(PIN_CAPABILITY_ANALOG & capability)) return;
 
@@ -101,23 +158,46 @@ int STM32Pin::setDigitalValue(int value)
     // Ensure we have a valid value.
     if (value < 0 || value > 1) return DEVICE_INVALID_PARAMETER;
 
-    // Move into a Digital input state if necessary.
+    GPIO_TypeDef* port  = get_GPIO_Port(STM_PORT(this->name));
+    const uint32_t mask = STM_LL_GPIO_PIN(this->name);
+
+    // Move into a Digital output state if necessary.
     if (!(this->status & IO_STATUS_DIGITAL_OUT)) {
         disconnect();
-        pin_function(to_pinName(this->name), STM_PIN_DATA(STM_MODE_OUTPUT_PP, map(this->pullMode), 0));
+        // The level first: the pin never drives the previous one.
+        digital_io_write(port, mask, value);
+        if (this->gpioReady) {
+            // The port is clocked and the pin known: only its direction changes.
+            LL_GPIO_SetPinOutputType(port, mask, LL_GPIO_OUTPUT_PUSHPULL);
+            LL_GPIO_SetPinMode(port, mask, LL_GPIO_MODE_OUTPUT);
+        }
+        else {
+            pin_function(to_pinName(this->name), STM_PIN_DATA(STM_MODE_OUTPUT_PP, map(this->pullMode), 0));
+            this->gpioReady = true;
+        }
         this->status |= IO_STATUS_DIGITAL_OUT;
+        return DEVICE_OK;
     }
 
-    digital_io_write(get_GPIO_Port(STM_PORT(this->name)), STM_LL_GPIO_PIN(this->name), value);
+    digital_io_write(port, mask, value);
     return DEVICE_OK;
 }
 
 int STM32Pin::getDigitalValue()
 {
     // Move into a Digital input state if necessary.
-    if (!(status & (IO_STATUS_DIGITAL_IN | IO_STATUS_EVENT_ON_EDGE | IO_STATUS_EVENT_PULSE_ON_EDGE))) {
+    if (!(status & (IO_STATUS_DIGITAL_IN | EVENT_STATUS))) {
         disconnect();
-        pin_function(to_pinName(this->name), STM_PIN_DATA(STM_PIN_INPUT, map(this->pullMode), 0));
+        if (this->gpioReady) {
+            GPIO_TypeDef* port  = get_GPIO_Port(STM_PORT(this->name));
+            const uint32_t mask = STM_LL_GPIO_PIN(this->name);
+            LL_GPIO_SetPinPull(port, mask, llPull(this->pullMode));
+            LL_GPIO_SetPinMode(port, mask, LL_GPIO_MODE_INPUT);
+        }
+        else {
+            pin_function(to_pinName(this->name), STM_PIN_DATA(STM_PIN_INPUT, map(this->pullMode), 0));
+            this->gpioReady = true;
+        }
         status |= IO_STATUS_DIGITAL_IN;
     }
 
@@ -125,6 +205,31 @@ int STM32Pin::getDigitalValue()
     level         = digital_io_read(get_GPIO_Port(STM_PORT(this->name)), STM_LL_GPIO_PIN(this->name));
 
     return (level) ? HIGH : LOW;
+}
+
+int STM32Pin::getAndSetDigitalValue(int value)
+{
+    if (value < 0 || value > 1) return DEVICE_INVALID_PARAMETER;
+
+    if (!(status & (IO_STATUS_DIGITAL_IN | EVENT_STATUS))) return DEVICE_BUSY;
+
+    GPIO_TypeDef* port  = get_GPIO_Port(STM_PORT(this->name));
+    const uint32_t mask = STM_LL_GPIO_PIN(this->name);
+    int result          = DEVICE_BUSY;
+
+    // Nothing may happen between the reading of the line and the moment the pin drives it.
+    target_disable_irq();
+    if ((digital_io_read(port, mask) ? 1 : 0) == !value) {
+        disconnect();
+        digital_io_write(port, mask, value);
+        LL_GPIO_SetPinOutputType(port, mask, LL_GPIO_OUTPUT_PUSHPULL);
+        LL_GPIO_SetPinMode(port, mask, LL_GPIO_MODE_OUTPUT);
+        this->status |= IO_STATUS_DIGITAL_OUT;
+        result = DEVICE_OK;
+    }
+    target_enable_irq();
+
+    return result;
 }
 
 int STM32Pin::setAnalogValue(int value)
@@ -292,6 +397,9 @@ int STM32Pin::eventOn(int eventType)
 
 void STM32Pin::eventRiseAndFall()
 {
+    // The interrupt is shared between several lines: a masked line may be called.
+    if (this->eventFlags == 0) return;
+
     GPIO_PinState state = HAL_GPIO_ReadPin(get_GPIO_Port(STM_PORT(this->name)), STM_LL_GPIO_PIN(this->name));
 
     if (this->eventFlags & INTERRUPT_ON_EDGE && this->gpio_irq != NULL) this->gpio_irq(state);
@@ -331,32 +439,59 @@ void STM32Pin::eventRiseAndFall()
  */
 int STM32Pin::enableRiseFallEvents(int eventType)
 {
-    set_GPIO_Port_Clock(STM_PORT(this->name));
+    uint8_t flag;
+    uint16_t statusFlag;
 
     switch (eventType) {
         case DEVICE_PIN_INTERRUPT_ON_EDGE:
-            this->eventFlags = eventFlags | INTERRUPT_ON_EDGE;
+            flag       = INTERRUPT_ON_EDGE;
+            statusFlag = IO_STATUS_INTERRUPT_ON_EDGE;
             break;
         case DEVICE_PIN_EVENT_ON_EDGE:
-            this->eventFlags = eventFlags | EVT_ON_EDGE;
+            flag       = EVT_ON_EDGE;
+            statusFlag = IO_STATUS_EVENT_ON_EDGE;
             break;
         case DEVICE_PIN_EVENT_ON_PULSE:
-            this->eventFlags = eventFlags | EVT_ON_PULSE;
+            flag       = EVT_ON_PULSE;
+            statusFlag = IO_STATUS_EVENT_PULSE_ON_EDGE;
             break;
+        default:
+            return DEVICE_INVALID_PARAMETER;
     }
-    stm32_interrupt_enable(get_GPIO_Port(STM_PORT(this->name)), STM_LL_GPIO_PIN(this->name),
-                           std::bind(&STM32Pin::eventRiseAndFall, this), GPIO_MODE_IT_RISING_FALLING);
+
+    // Edges are read on an input.
+    getDigitalValue();
+
+    this->eventFlags = eventFlags | flag;
+    this->status |= statusFlag;
+
+    if (this->extiAttached && extiRoutedTo(this->name)) {
+        // The line is still ours: unmask it. An edge seen while it was masked is delivered now,
+        // with the present level of the pin.
+        LL_EXTI_EnableIT_0_31(extiLine(this->name));
+    }
+    else {
+        set_GPIO_Port_Clock(STM_PORT(this->name));
+        stm32_interrupt_enable(get_GPIO_Port(STM_PORT(this->name)), STM_LL_GPIO_PIN(this->name),
+                               std::bind(&STM32Pin::eventRiseAndFall, this), GPIO_MODE_IT_RISING_FALLING);
+        this->extiAttached = true;
+    }
+
+    if (eventType == DEVICE_PIN_INTERRUPT_ON_EDGE) {
+        NVIC_SetPriority(stm32_interrupt_irqn(STM_LL_GPIO_PIN(this->name)), RAW_IRQ_PRIORITY);
+    }
+
     return DEVICE_OK;
 }
 
 int STM32Pin::disableEvents()
 {
-    if (status & (IO_STATUS_EVENT_ON_EDGE | IO_STATUS_EVENT_PULSE_ON_EDGE | IO_STATUS_TOUCH_IN)) {
+    if (this->eventFlags != 0 || (status & EVENT_STATUS)) {
+        // Masked only: see disconnect(). The pin stays a digital input.
+        LL_EXTI_DisableIT_0_31(extiLine(this->name));
         this->eventFlags = 0x0;
-        disconnect();
-        getDigitalValue();
+        this->status     = (this->status & ~EVENT_STATUS) | IO_STATUS_DIGITAL_IN;
     }
 
     return DEVICE_OK;
-    ;
 }

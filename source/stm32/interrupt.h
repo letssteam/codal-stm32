@@ -69,6 +69,7 @@ void stm32_interrupt_enable(GPIO_TypeDef* port, uint16_t pin, callback_function_
 /* Exported functions ------------------------------------------------------- */
 void stm32_interrupt_enable(GPIO_TypeDef* port, uint16_t pin, void (*callback)(void), uint32_t mode);
 void stm32_interrupt_disable(GPIO_TypeDef* port, uint16_t pin);
+IRQn_Type stm32_interrupt_irqn(uint16_t pin);
     #endif /* !HAL_EXTI_MODULE_DISABLED */
 
 #endif /* __INTERRUPT_H */

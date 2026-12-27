@@ -10,6 +10,8 @@ SUITES       := $(patsubst %/test_main.cpp,%,$(wildcard test_*/test_main.cpp))
 # The sources of the library that each suite needs, from source/. None for a header.
 SOURCES_test_ble_advertising := $(addprefix drivers/Bluetooth/,AdvertisingData.cpp BLEAdvertisingReport.cpp BLERemoteDevice.cpp)
 SOURCES_test_ble_hci         := $(addprefix drivers/Bluetooth/,HCI.cpp BLEDevice.cpp) $(SOURCES_test_ble_advertising)
+SOURCES_test_frame_buffer    := frameBuffer.cpp
+SOURCES_test_microphone      := pdm2pcm.cpp
 
 # helpers/ comes first: its fakes stand for the headers of the board. char is unsigned on ARM.
 BLUETOOTH    := ../../inc/drivers/Bluetooth

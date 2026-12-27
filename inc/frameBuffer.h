@@ -21,12 +21,16 @@ class FrameBuffer {
 
     FrameBuffer(unsigned widthPixel, unsigned heightPixel, Format format);
     ~FrameBuffer();
+    // The image is freed with its owner: no copy.
+    FrameBuffer(const FrameBuffer&)            = delete;
+    FrameBuffer& operator=(const FrameBuffer&) = delete;
 
     void fill(uint16_t value);
     void drawPixel(unsigned x, unsigned y, uint16_t color);
     void drawChar(char c, unsigned x, unsigned y, uint16_t color);
     void drawText(std::string str, unsigned x, unsigned y, uint16_t color);
-    void setData(uint8_t* data, size_t len) { memcpy(buffer, data, len); }
+    /** Copies the data at the beginning of the image. What is over its size is ignored. */
+    void setData(uint8_t* data, size_t len) { memcpy(buffer, data, len < bufferSize ? len : bufferSize); }
 
     uint16_t getPixelColor(uint8_t x, uint8_t y);
     void drawSegment(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t size, uint16_t color);

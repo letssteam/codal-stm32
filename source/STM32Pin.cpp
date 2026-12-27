@@ -164,6 +164,8 @@ int STM32Pin::setDigitalValue(int value)
     // Move into a Digital output state if necessary.
     if (!(this->status & IO_STATUS_DIGITAL_OUT)) {
         disconnect();
+        // A write to a port without its clock is lost.
+        if (!this->gpioReady) set_GPIO_Port_Clock(STM_PORT(this->name));
         // The level first: the pin never drives the previous one.
         digital_io_write(port, mask, value);
         if (this->gpioReady) {

@@ -78,7 +78,7 @@ class STM32SingleWireSerial : public DMASingleWireSerial {
     int configureRx(int) final override;
 
   private:
-    void pinToUsart();
+    void pinToUsart(bool sending);
     void pinToInput();
     void stopTransfers();
 

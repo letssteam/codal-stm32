@@ -98,7 +98,10 @@ int STM32SingleWireSerial::setBaud(uint32_t baud)
 {
     if (baud == 0) return DEVICE_INVALID_PARAMETER;
 
+    // The USART is stopped below: the pin goes back to an input and the next transfer sets its
+    // direction again.
     stopTransfers();
+    setMode(SingleWireDisconnected);
     this->baud = baud;
 
     // 8N1, 16x oversampling, half duplex: the receiver listens on the TX pin, which the USART
@@ -106,7 +109,8 @@ int STM32SingleWireSerial::setBaud(uint32_t baud)
     const uint32_t clock = HAL_RCCEx_GetPeriphCLKFreq(RCC_PERIPHCLK_USART1);
     USART1->CR1          = 0;
     USART1->CR2          = 0;
-    USART1->CR3          = USART_CR3_HDSEL;
+    // One sample a bit: a bit with noise does not flag, and so does not lose, its byte.
+    USART1->CR3          = USART_CR3_HDSEL | USART_CR3_ONEBIT;
     USART1->BRR          = (clock + baud / 2) / baud;
     USART1->CR1          = USART_CR1_UE;
     USART1->ICR          = ERROR_CLEAR | USART_ICR_TCCF;
@@ -119,15 +123,16 @@ uint32_t STM32SingleWireSerial::getBaud()
     return baud;
 }
 
-// The pin to the USART. The pull-up holds the line while nobody drives it.
-void STM32SingleWireSerial::pinToUsart()
+// The pin to the USART. The pull-up holds the line while nobody drives it. To listen, the pin is
+// open drain: it cannot fight the device that sends. To send, it is push-pull, for clean edges.
+void STM32SingleWireSerial::pinToUsart(bool sending)
 {
     // The pin object must configure the pin again the next time it is used as a GPIO.
     pin.disconnect();
 
     LL_GPIO_SetPinPull(port, pinMask, LL_GPIO_PULL_UP);
     LL_GPIO_SetPinSpeed(port, pinMask, LL_GPIO_SPEED_FREQ_HIGH);
-    LL_GPIO_SetPinOutputType(port, pinMask, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_SetPinOutputType(port, pinMask, sending ? LL_GPIO_OUTPUT_PUSHPULL : LL_GPIO_OUTPUT_OPENDRAIN);
     if (pinMask < 0x100) {
         LL_GPIO_SetAFPin_0_7(port, pinMask, alternate);
     }
@@ -160,7 +165,7 @@ int STM32SingleWireSerial::configureTx(int enable)
 {
     if (enable && !(state & STATE_TX)) {
         stopTransfers();
-        pinToUsart();
+        pinToUsart(true);
         USART1->CR1 |= USART_CR1_TE;
         state = STATE_TX;
     }
@@ -177,7 +182,7 @@ int STM32SingleWireSerial::configureRx(int enable)
 {
     if (enable && !(state & STATE_RX)) {
         stopTransfers();
-        pinToUsart();
+        pinToUsart(false);
         USART1->RQR = USART_RQR_RXFRQ;
         USART1->CR1 |= USART_CR1_RE;
         state = STATE_RX;
@@ -273,7 +278,7 @@ int STM32SingleWireSerial::sendDMA(uint8_t* data, int len)
 
     target_disable_irq();
     stopTransfers();
-    pinToUsart();
+    pinToUsart(true);
 
     dmaLength        = (uint16_t)len;
     txChannel->CPAR  = (uint32_t)&USART1->TDR;
@@ -299,7 +304,7 @@ int STM32SingleWireSerial::receiveDMA(uint8_t* data, int len)
 
     target_disable_irq();
     stopTransfers();
-    pinToUsart();
+    pinToUsart(false);
 
     dmaLength        = (uint16_t)len;
     rxChannel->CPAR  = (uint32_t)&USART1->RDR;
@@ -365,7 +370,8 @@ void STM32SingleWireSerial::handleInterrupt()
             state          = STATE_TX;
             if (cb != nullptr) cb(SWS_EVT_DATA_SENT);
         }
-        else {
+        else if (flags & USART_ISR_TC) {
+            // the end of the idle frame that opens the transfer
             USART1->ICR = USART_ICR_TCCF;
         }
         return;

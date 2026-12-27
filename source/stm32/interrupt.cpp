@@ -197,9 +197,12 @@ void stm32_interrupt_enable(GPIO_TypeDef* port, uint16_t pin, callback_function_
 
     gpio_irq_conf[id].callback = callback;
 
-    // Enable and set EXTI Interrupt
-    HAL_NVIC_SetPriority(gpio_irq_conf[id].irqnb, EXTI_IRQ_PRIO, EXTI_IRQ_SUBPRIO);
-    HAL_NVIC_EnableIRQ(gpio_irq_conf[id].irqnb);
+    // Enable and set EXTI Interrupt. Several pins share one interrupt (lines 5 to 9, 10 to 15):
+    // the priority is set with the first of them only, not to undo the one a pin raised since.
+    if (NVIC_GetEnableIRQ(gpio_irq_conf[id].irqnb) == 0) {
+        HAL_NVIC_SetPriority(gpio_irq_conf[id].irqnb, EXTI_IRQ_PRIO, EXTI_IRQ_SUBPRIO);
+        HAL_NVIC_EnableIRQ(gpio_irq_conf[id].irqnb);
+    }
 }
 
 /**

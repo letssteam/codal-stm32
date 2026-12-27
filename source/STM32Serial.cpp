@@ -118,6 +118,9 @@ void STM32Serial::RxIRQ(serial_t* obj)
     if (uart_getc(obj, &c) == 0) {
         STM32Serial* ser = mapSerialInstance[obj];
 
+        // The buffer exists from the first read only.
+        if (!(ser->status & CODAL_SERIAL_STATUS_RX_BUFF_INIT)) return;
+
         uint16_t i       = (unsigned int)(ser->rxBuffHead + 1) % ser->rxBuffSize;
 
         if (i != ser->rxBuffTail) {

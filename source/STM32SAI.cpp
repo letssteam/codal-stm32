@@ -176,8 +176,9 @@ void STM32SAI::enableClock()
     saiClk.PeriphClockSelection    = RCC_PERIPHCLK_SAI1;
     saiClk.Sai1ClockSelection      = RCC_SAI1CLKSOURCE_PLLSAI1;
 
+    // The PLL input, shared with the main PLL, is 16 MHz: VCO = 16 x 6 = 96 MHz, SAI1 = 96 / 8 = 12 MHz
     saiClk.PLLSAI1.PLLN            = 6;
-    saiClk.PLLSAI1.PLLP            = RCC_PLLP_DIV4;
+    saiClk.PLLSAI1.PLLP            = RCC_PLLP_DIV8;
     saiClk.PLLSAI1.PLLSAI1ClockOut = RCC_PLLSAI1_SAI1CLK;
 
     HAL_RCCEx_PeriphCLKConfig(&saiClk);

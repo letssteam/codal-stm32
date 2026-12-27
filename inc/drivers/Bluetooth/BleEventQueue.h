@@ -11,10 +11,11 @@
  * push() may run in an interrupt while the program reads the first event: it only writes after the
  * events already stored. pop() moves them: call it with the interrupts disabled.
  */
+template <uint8_t LONGEST_EVENTS>
 class BleEventQueue {
   public:
-    /** Room for three events of the longest size, or many short ones. */
-    static constexpr uint16_t CAPACITY = 3 * (2 + 255);
+    /** Room for LONGEST_EVENTS events of the longest size, or many short ones. */
+    static constexpr uint16_t CAPACITY = LONGEST_EVENTS * (2 + 255);
 
     /** @return false when the event does not fit: it is dropped, the others are kept */
     bool push(uint8_t code, const uint8_t* payload, uint8_t size)

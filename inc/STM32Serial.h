@@ -26,8 +26,8 @@ class STM32Serial : public Serial {
   private:
     static std::map<serial_t*, STM32Serial*> mapSerialInstance;
 
-    STM32Pin& rxPin;
-    STM32Pin& txPin;
+    STM32Pin* rxPin;
+    STM32Pin* txPin;
     LengthSerial databits;
     ParitySerial parity;
     StopBitSerial stopBit;

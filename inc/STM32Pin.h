@@ -74,6 +74,10 @@ class STM32Pin : public Pin {
         if (pwm != nullptr) delete pwm;
     }
 
+    // The pin owns its PWM: a copy would free it under the original.
+    STM32Pin(const STM32Pin&)            = delete;
+    STM32Pin& operator=(const STM32Pin&) = delete;
+
     /**
      * Configures this IO pin as a digital output (if necessary) and sets the pin to 'value'.
      *

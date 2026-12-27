@@ -5,6 +5,7 @@
 
 #include "ErrorNo.h"
 #include "PeripheralPins.h"
+#include "STM32DMA.h"
 #include "codal_target_hal.h"
 #include "pinmap.h"
 #include "stm32yyxx_ll_gpio.h"
@@ -41,6 +42,11 @@ void usartInterrupt()
     if (instance != nullptr) instance->handleInterrupt();
 }
 
+void sendDmaInterrupt()
+{
+    if (instance != nullptr) instance->handleSendDmaInterrupt();
+}
+
 inline void clearDma()
 {
     DMA1->IFCR = DMA_IFCR_CGIF2 | DMA_IFCR_CGIF3;
@@ -55,6 +61,9 @@ STM32SingleWireSerial::STM32SingleWireSerial(STM32Pin& pin, uint16_t bufferSize,
       pinMask(STM_LL_GPIO_PIN(pin.name)),
       alternate(STM_PIN_AFNUM(pinmap_function((PinName)pin.name, PinMap_UART_TX))),
       baud(115'200),
+      breakUs(0),
+      breakAfterDma(false),
+      breakSent(false),
       dmaLength(0),
       state(STATE_IDLE)
 {
@@ -84,6 +93,12 @@ STM32SingleWireSerial::STM32SingleWireSerial(STM32Pin& pin, uint16_t bufferSize,
     NVIC_SetPriority(USART1_IRQn, 2);
     NVIC_ClearPendingIRQ(USART1_IRQn);
     NVIC_EnableIRQ(USART1_IRQn);
+
+    // Top priority: only the break that ends a frame leaves from there, no callback.
+    dma1_channel3_irq_override = sendDmaInterrupt;
+    NVIC_SetPriority(DMA1_Channel3_IRQn, 0);
+    NVIC_ClearPendingIRQ(DMA1_Channel3_IRQn);
+    NVIC_EnableIRQ(DMA1_Channel3_IRQn);
 }
 
 void STM32SingleWireSerial::init(uint32_t baudrate, LengthSerial databits, ParitySerial parity, StopBitSerial stopBit)
@@ -103,6 +118,7 @@ int STM32SingleWireSerial::setBaud(uint32_t baud)
     stopTransfers();
     setMode(SingleWireDisconnected);
     this->baud = baud;
+    breakUs    = (10 * 1'000'000 + baud / 2) / baud;
 
     // 8N1, 16x oversampling, half duplex: the receiver listens on the TX pin, which the USART
     // releases whenever it does not send.
@@ -285,12 +301,13 @@ int STM32SingleWireSerial::sendDMA(uint8_t* data, int len)
     txChannel->CMAR  = (uint32_t)data;
     txChannel->CNDTR = (uint32_t)len;
 
+    breakSent        = false;
     state            = STATE_TX | STATE_DMA;
     USART1->CR3 |= USART_CR3_DMAT;
     USART1->CR1 |= USART_CR1_TE;
     // The first byte is in the transmit register before the idle character that TE sends is
     // over, so "transmission complete" only shows after the last stop bit.
-    txChannel->CCR = DMA_CCR_DIR | DMA_CCR_MINC | DMA_CCR_PL_1 | DMA_CCR_EN;
+    txChannel->CCR = DMA_CCR_DIR | DMA_CCR_MINC | DMA_CCR_PL_1 | (breakAfterDma ? DMA_CCR_TCIE : 0) | DMA_CCR_EN;
     USART1->ICR    = USART_ICR_TCCF;
     USART1->CR1 |= USART_CR1_TCIE;
     target_enable_irq();
@@ -342,18 +359,69 @@ int STM32SingleWireSerial::getBytesTransmitted()
     return (int)dmaLength - (int)txChannel->CNDTR;
 }
 
+// The pin low for breakUs, then released. Interrupts must be off, or this one at the top priority.
+// The registers, and the cycle counter read here: a call to the pin object, or even to
+// target_wait_us(), adds microseconds that depend on the clock and on the build flags.
+void STM32SingleWireSerial::pulseLow()
+{
+    const bool counting   = (DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk) != 0;
+    const uint32_t cycles = breakUs * (SystemCoreClock / 1'000'000);
+    const uint32_t shift  = 2 * __CLZ(__RBIT(pinMask));
+    const uint32_t input  = port->MODER & ~(3UL << shift);
+    const uint32_t output = input | (1UL << shift);
+
+    port->BRR             = pinMask;
+    port->MODER           = output;
+    const uint32_t start  = DWT->CYCCNT;
+    if (counting) {
+        while (DWT->CYCCNT - start < cycles) {
+        }
+    }
+    else {
+        target_wait_us(breakUs);
+    }
+    // Released, not driven high: another device may already pull the line low.
+    port->MODER = input;
+}
+
 int STM32SingleWireSerial::sendBreak()
 {
     if (state & STATE_DMA) return DEVICE_BUSY;
-    if (!(state & STATE_TX)) setMode(SingleWireTx);
 
-    USART1->RQR = USART_RQR_SBKRQ;
-    while (USART1->ISR & USART_ISR_SBKF) {
+    target_disable_irq();
+    if (!breakSent) {
+        // After a transmission the pin already left its object: see pinToUsart().
+        if (state == STATE_IDLE) pin.disconnect();
+        LL_GPIO_SetPinPull(port, pinMask, LL_GPIO_PULL_UP);
+        LL_GPIO_SetPinOutputType(port, pinMask, LL_GPIO_OUTPUT_PUSHPULL);
+        pulseLow();
     }
-    while (!(USART1->ISR & USART_ISR_TC)) {
-    }
+    breakSent = false;
+    stopTransfers();
+    state = STATE_IDLE;
+    target_enable_irq();
 
     return DEVICE_OK;
+}
+
+// The DMA has handed the last byte to the USART, which still sends the one before: the end of the
+// frame is at most two bytes away. Waiting for it here makes the break follow the last stop bit,
+// even when this interrupt comes late or when another one is running at a lower priority.
+void STM32SingleWireSerial::handleSendDmaInterrupt()
+{
+    const bool complete = (DMA1->ISR & DMA_ISR_TCIF3) != 0;
+    DMA1->IFCR          = DMA_IFCR_CGIF3;
+    if (!complete || !breakAfterDma || state != (STATE_TX | STATE_DMA)) return;
+
+    // Twice the time of two bytes: past it, the callback sends the break.
+    const uint32_t limit = 40 * (SystemCoreClock / baud);
+    const uint32_t start = DWT->CYCCNT;
+    while (!(USART1->ISR & USART_ISR_TC)) {
+        if (DWT->CYCCNT - start > limit || !(DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk)) return;
+    }
+    pulseLow();
+    breakSent = true;
+    // USART_ISR_TC stays set: the interrupt of the USART comes next and calls the callback.
 }
 
 void STM32SingleWireSerial::handleInterrupt()

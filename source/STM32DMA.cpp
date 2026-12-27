@@ -181,6 +181,8 @@ IRQn_Type STM32DMA::getIRQn(DMA_Channel_TypeDef* channel)
     return HardFault_IRQn;
 }
 
+void (*dma1_channel3_irq_override)() = nullptr;
+
 void callIRQHandlerDMAInstances()
 {
     for (auto inst : DMAInstances) {
@@ -206,6 +208,10 @@ void DMA1_Channel2_IRQHandler(void)
 
 void DMA1_Channel3_IRQHandler(void)
 {
+    if (dma1_channel3_irq_override != nullptr) {
+        dma1_channel3_irq_override();
+        return;
+    }
     callIRQHandlerDMAInstances();
 }
 

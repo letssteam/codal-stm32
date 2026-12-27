@@ -66,11 +66,29 @@ class STM32SingleWireSerial : public DMASingleWireSerial {
 
     int setMode(SingleWireMode sw) final override;
 
-    /** Drives the line low for one character (a break), then releases it. */
+    /**
+     * Drives the line low for 10 bits (a break), then releases it: the pin ends as an input with
+     * its pull-up, and the slow rise of the line adds to the pulse (3 us on a STeaMi).
+     *
+     * Jacdac modules were seen to restart when the pulse that ends a frame came 27 us after the
+     * last stop bit: see setBreakAfterDMA().
+     */
     int sendBreak() final override;
+
+    /**
+     * With `true`, each `sendDMA()` ends with the break by itself, before `SWS_EVT_DATA_SENT`: a
+     * `sendBreak()` in the function given to `setIRQ()` then has nothing left to do. The break leaves
+     * from an interrupt of the top priority that already waits when the last byte ends, so the other
+     * interrupts do not delay it. To set for Jacdac. `false`, the default: `sendDMA()` sends the bytes
+     * only, as in the other CODAL targets.
+     */
+    void setBreakAfterDMA(bool enable) { breakAfterDma = enable; }
 
     /** Body of the USART interrupt. */
     void handleInterrupt();
+
+    /** Body of the interrupt of the DMA channel that sends. */
+    void handleSendDmaInterrupt();
 
   protected:
     void configureRxInterrupt(int enable) final override;
@@ -81,12 +99,16 @@ class STM32SingleWireSerial : public DMASingleWireSerial {
     void pinToUsart(bool sending);
     void pinToInput();
     void stopTransfers();
+    void pulseLow();
 
     STM32Pin& pin;
     GPIO_TypeDef* port;
     uint32_t pinMask;
     uint32_t alternate;
     uint32_t baud;
+    uint32_t breakUs;
+    bool breakAfterDma;
+    volatile bool breakSent;
     uint16_t dmaLength;
     volatile uint8_t state;
 };

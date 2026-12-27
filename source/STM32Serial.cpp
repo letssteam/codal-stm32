@@ -20,8 +20,8 @@ std::map<serial_t*, STM32Serial*> STM32Serial::mapSerialInstance __attribute__((
 
 STM32Serial::STM32Serial(STM32Pin& txPin, STM32Pin& rxPin)
     : Serial(txPin, rxPin, STM32SERIAL_RX_BUFFER_SIZE),
-      rxPin(rxPin),
-      txPin(txPin),
+      rxPin(&rxPin),
+      txPin(&txPin),
       databits(),
       parity(),
       stopBit(),
@@ -43,15 +43,15 @@ void STM32Serial::init(uint32_t baudrate, LengthSerial databits, ParitySerial pa
     this->parity   = parity;
     this->stopBit  = stopBit;
 
-    serial.pin_tx  = (PinName)txPin.name;
+    serial.pin_tx  = (PinName)txPin->name;
     serial.pin_cts = NC;
     serial.pin_rts = NC;
 
-    if (rxPin.name == PinNumber::NC) {
+    if (rxPin->name == PinNumber::NC) {
         serial.pin_rx = PinName::NC;
     }
     else {
-        serial.pin_rx = (PinName)rxPin.name;
+        serial.pin_rx = (PinName)rxPin->name;
     }
 
     uart_init(&serial, baudrate, (uint32_t)databits, (uint32_t)parity, (uint32_t)stopBit);
@@ -89,8 +89,8 @@ int STM32Serial::setBaudrate(uint32_t baudrate)
 
 int STM32Serial::configurePins(Pin& tx, Pin& rx)
 {
-    txPin         = (STM32Pin&)tx;
-    rxPin         = (STM32Pin&)rx;
+    txPin         = (STM32Pin*)&tx;
+    rxPin         = (STM32Pin*)&rx;
 
     serial.pin_rx = (PinName)rx.name;
     serial.pin_tx = (PinName)tx.name;

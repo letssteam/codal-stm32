@@ -378,7 +378,9 @@ static uint32_t i2c_getClkFreq(I2C_TypeDef* i2c)
 * @retval config index (0 to I2C_VALID_TIMING_NBR], 0xFFFFFFFF for no
 valid config.
 */
-static uint32_t i2c_computeTiming(uint32_t clkSrcFreq, uint32_t i2c_speed)
+// Optimised whatever the flags of the target: without it, the five nested loops of the search
+// take about 14 s on a STM32WB55 at 32 MHz built with -O0.
+__attribute__((optimize("O2"))) static uint32_t i2c_computeTiming(uint32_t clkSrcFreq, uint32_t i2c_speed)
 {
     uint32_t ret              = 0xFFFFFFFFU;
     uint32_t valid_timing_nbr = 0;

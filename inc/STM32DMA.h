@@ -5,6 +5,12 @@
 
     #include "stm32_def.h"
 
+/**
+ * Set by a driver that owns DMA1 channel 3 without this class (STM32SingleWireSerial): it then
+ * gets the interrupt of the channel.
+ */
+extern void (*dma1_channel3_irq_override)();
+
 enum class DMA_Request : uint32_t {
     MEM2MEM    = DMA_REQUEST_MEM2MEM, /*!< memory to memory transfer  */
 

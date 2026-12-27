@@ -35,6 +35,10 @@
  *
  ******************************************************************************
  */
+// A pin in DEVICE_PIN_INTERRUPT_ON_EDGE mode (Jacdac) must be served within a few microseconds:
+// this file is optimised even when the target is built with -O0.
+#pragma GCC optimize("O2")
+
 #include "interrupt.h"
 
 #include "lock_resource.h"
@@ -193,9 +197,12 @@ void stm32_interrupt_enable(GPIO_TypeDef* port, uint16_t pin, callback_function_
 
     gpio_irq_conf[id].callback = callback;
 
-    // Enable and set EXTI Interrupt
-    HAL_NVIC_SetPriority(gpio_irq_conf[id].irqnb, EXTI_IRQ_PRIO, EXTI_IRQ_SUBPRIO);
-    HAL_NVIC_EnableIRQ(gpio_irq_conf[id].irqnb);
+    // Enable and set EXTI Interrupt. Several pins share one interrupt (lines 5 to 9, 10 to 15):
+    // the priority is set with the first of them only, not to undo the one a pin raised since.
+    if (NVIC_GetEnableIRQ(gpio_irq_conf[id].irqnb) == 0) {
+        HAL_NVIC_SetPriority(gpio_irq_conf[id].irqnb, EXTI_IRQ_PRIO, EXTI_IRQ_SUBPRIO);
+        HAL_NVIC_EnableIRQ(gpio_irq_conf[id].irqnb);
+    }
 }
 
 /**
@@ -210,6 +217,16 @@ void stm32_interrupt_enable(GPIO_TypeDef* port, uint16_t pin, void (*callback)(v
 {
     std::function<void(void)> _c = callback;
     stm32_interrupt_enable(port, pin, _c, mode);
+}
+
+/**
+ * @brief  This function returns the interrupt number of the EXTI line of a pin
+ * @param  pin : one of the gpio pin
+ * @retval the interrupt number
+ */
+IRQn_Type stm32_interrupt_irqn(uint16_t pin)
+{
+    return gpio_irq_conf[get_pin_id(pin)].irqnb;
 }
 
 /**

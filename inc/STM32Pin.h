@@ -260,8 +260,20 @@ class STM32Pin : public Pin {
 
     void eventRiseAndFall();
 
+    /**
+     * Set pin value iff its current value as input is the opposite, with nothing in between.
+     *
+     * @return DEVICE_OK if the pin now drives `value`, DEVICE_BUSY otherwise.
+     */
+    int getAndSetDigitalValue(int value) final override;
+
+    /**
+     * Forget the present function of the pin: the next call configures it again. A peripheral
+     * that takes the pin over (alternate function) calls it.
+     */
+    void disconnect() override;
+
   private:
-    void disconnect();
 
     /**
      * This member function will construct an TimedInterruptIn instance, and configure
@@ -286,6 +298,8 @@ class STM32Pin : public Pin {
     uint32_t analogFrequency;
     uint32_t pulseInitialTimestamp;
     uint8_t eventFlags;
+    bool extiAttached;  // the EXTI line was given to this pin (it may be masked)
+    bool gpioReady;     // the port is clocked and the pin was configured once
 };
 
 }  // namespace codal

@@ -22,8 +22,9 @@ void target_enable_irq()
 
 void target_disable_irq()
 {
+    // Mask first: an interrupt between the two lines would see a count that says "masked".
+    __disable_irq();
     irq_disabled++;
-    if (irq_disabled == 1) __disable_irq();
 }
 
 void target_wait_for_event()
@@ -36,8 +37,19 @@ void target_wait(uint32_t milliseconds)
     HAL_Delay(milliseconds);
 }
 
-void target_wait_us(unsigned long us)
+// Short waits count the cycles of the core: the system timer costs several microseconds per
+// reading, too coarse for the pulses of the single wire protocols (11 µs for Jacdac).
+__attribute__((optimize("O2"))) void target_wait_us(unsigned long us)
 {
+#ifdef DWT_BASE
+    if (us <= 10'000 && (DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk)) {
+        const uint32_t start  = DWT->CYCCNT;
+        const uint32_t cycles = us * (SystemCoreClock / 1'000'000);
+        while (DWT->CYCCNT - start < cycles) {
+        }
+        return;
+    }
+#endif
     codal::system_timer_wait_us(us);
 }
 
@@ -62,7 +74,11 @@ int target_random(int max)
     The 96-bit unique device identifier can also be read in single bytes/half-words/words in different ways and then be
    concatenated using a custom algorithm.
 */
-#define STM32_UUID ((uint32_t*)0x1FFF7A10)
+#if defined(UID_BASE)
+    #define STM32_UUID ((uint32_t*)UID_BASE)
+#else
+    #define STM32_UUID ((uint32_t*)0x1FFF7A10)
+#endif
 uint64_t target_get_serial()
 {
     // uuid[1] is the wafer number plus the lot number, need to check the uniqueness of this...

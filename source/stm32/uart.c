@@ -1035,8 +1035,15 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart)
      * @retval None
      */
     #if defined(USART1_BASE)
+void (*usart1_irq_override)(void) = NULL;
+
 void USART1_IRQHandler(void)
 {
+    /* A driver that owns USART1 without the HAL (the single wire serial) handles it itself */
+    if (usart1_irq_override != NULL) {
+        usart1_irq_override();
+        return;
+    }
     HAL_NVIC_ClearPendingIRQ(USART1_IRQn);
     HAL_UART_IRQHandler(uart_handlers[UART1_INDEX]);
 }

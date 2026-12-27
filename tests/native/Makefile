@@ -27,6 +27,7 @@ SOURCES_test_lsm6dsl         := STM32I2C.cpp drivers/LSM6DSL/LSM6DSL.cpp
 C_SOURCE_test_lsm6dsl        := drivers/LSM6DSL/LSM6DSL_ACC_GYRO_Driver.c
 SOURCES_test_mcp23009e       := STM32I2C.cpp drivers/MCP23009-E/mcp23009-e.cpp
 C_SOURCE_test_twi            := twi.c
+SOURCES_test_spi             := STM32SPI.cpp
 SOURCES_test_wsen_pads       := STM32I2C.cpp drivers/WSEN-PADS/WSEN-PADS.cpp
 
 # helpers/ comes first: its fakes stand for the headers of the board. char is unsigned on ARM.
@@ -43,6 +44,9 @@ CMSIS        := $(SYSTEM)/CMSIS_5/CMSIS/Core/Include $(SYSTEM)/Drivers/CMSIS/Dev
 HAL_HEADERS  := ../../source ../../source/stm32 $(SYSTEM)/STM32WBxx $(SYSTEM)/Drivers/STM32WBxx_HAL_Driver/Inc $(CMSIS)
 HAL_FLAGS    := -DSTM32WBxx -DSTM32WB55xx -DHAL_I2C_MODULE_ENABLED -DVARIANT_H='"no_variant.h"' -ffunction-sections -fdata-sections -Wl,--gc-sections -fpermissive -w
 %/test_twi: INCLUDES := -Itest_twi $(HAL_HEADERS:%=-isystem %) -isystem $(UNITY)/src $(HAL_FLAGS)
+
+# The SPI of the board, with its FIFO, is a fake one.
+%/test_spi: INCLUDES := -Itest_spi $(INCLUDES)
 
 SANITIZERS   := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 

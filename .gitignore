@@ -34,3 +34,6 @@ build/
 
 # Tests on the computer
 tests/native/.build/
+
+# Memory dumps of qemu-arm
+*.core

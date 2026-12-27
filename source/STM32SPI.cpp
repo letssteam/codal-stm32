@@ -88,7 +88,8 @@ vector<uint8_t> STM32SPI::endTransaction(uint32_t timeout, bool skipReceive)
 {
     if (!isOnTransaction) return vector<uint8_t>();
 
-    auto result = vector<uint8_t>(buffer.size());
+    auto result = vector<uint8_t>();
+    result.reserve(buffer.size());
 
     // spi_init(&spi, frequency, mode, isMsbFirst);
 
@@ -99,17 +100,17 @@ vector<uint8_t> STM32SPI::endTransaction(uint32_t timeout, bool skipReceive)
     __HAL_SPI_ENABLE(&hspi);
 
     for (size_t i = 0; i < buffer.size(); ++i) {
-        SPI1->CR2 |= (1) << 12;
+        hspi.Instance->CR2 |= (1) << 12;
 
-        while ((SPI1->SR & (1 << 1)) == 0);
+        while ((hspi.Instance->SR & (1 << 1)) == 0);
 
-        *((uint8_t*)(&SPI1->DR)) = buffer[i];
+        *((uint8_t*)(&hspi.Instance->DR)) = buffer[i];
 
-        while (SPI1->SR & (1 << 7));  // Wait for not busy
+        while (hspi.Instance->SR & (1 << 7));  // Wait for not busy
 
-        while ((SPI1->SR & (1 << 0)) == 0);  // Wait for the receiving area to be empty
+        while ((hspi.Instance->SR & (1 << 0)) == 0);  // Wait for the receiving area to be empty
 
-        result.push_back(*((uint8_t*)(&SPI1->DR)));
+        result.push_back(*((uint8_t*)(&hspi.Instance->DR)));
     }
 
     __HAL_SPI_DISABLE(&hspi);

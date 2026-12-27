@@ -71,13 +71,14 @@ void MCP23009E::setLevel(uint8_t gpx, MCP_LOGIC_LEVEL level)
 {
     if (gpx > 7) return;
 
-    uint8_t dir  = getIODIR();
-    uint8_t gpio = getGPIO();
+    uint8_t dir = getIODIR();
+    // the output register, not the pins: a pin may be held low, and the inputs have their own level
+    uint8_t olat = getOLAT();
 
     if ((MCP_DIR)getBitRegister(dir, gpx) == MCP_DIR::INPUT) return;
 
-    setBitRegister(&gpio, gpx, (uint8_t)level);
-    setGPIO(gpio);
+    setBitRegister(&olat, gpx, (uint8_t)level);
+    setOLAT(olat);
 }
 
 MCP_LOGIC_LEVEL MCP23009E::getLevel(uint8_t gpx)

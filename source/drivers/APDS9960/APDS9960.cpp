@@ -4,7 +4,7 @@
 
 constexpr uint8_t REG_ENABLE  = 0x80;
 constexpr uint8_t REG_ATIME   = 0x81;
-constexpr uint8_t REG_WTIME   = 0x82;
+constexpr uint8_t REG_WTIME   = 0x83;
 constexpr uint8_t REG_CONFIG1 = 0x8D;
 constexpr uint8_t REG_CONTROL = 0x8F;
 constexpr uint8_t REG_STATUS  = 0x93;
@@ -24,7 +24,7 @@ void APDS9960::init()
 {
     setRegister(REG_ENABLE, 0b0000'0001);
     setRegister(REG_WTIME, 0xFF);
-    setRegister(REG_ATIME, 0xFF);
+    setRegister(REG_ATIME, 0xDB);  // 37 cycles of 2.78 ms
     setRegister(REG_CONFIG1, 0b0110'0000);
     setGain(APDS9960Gain::GAIN_x4);
 }

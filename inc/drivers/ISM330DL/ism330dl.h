@@ -40,7 +40,7 @@ class ISM330DL {
     ISM330DL(codal::STM32I2C* i2c, uint16_t address = 0xD6);
 
     /**
-     * @brief Initialize the ISM330DL
+     * @brief Reset the ISM330DL: 2 g, 250 dps, stopped. Call it before the other settings.
      *
      */
     void init();

@@ -23,14 +23,23 @@ constexpr uint8_t REG_OUTY_H_XL = 0x2B;
 constexpr uint8_t REG_OUTZ_L_XL = 0x2C;
 constexpr uint8_t REG_OUTZ_H_XL = 0x2D;
 
+constexpr uint8_t SW_RESET      = 0x01;  // in CTRL3_C
+
 ISM330DL::ISM330DL(STM32I2C* i2c, uint16_t address) : i2c(i2c), address(address), fsGyro(250), fsAccel(2) {}
 
 void ISM330DL::init()
 {
+    // The sensor stays powered when the processor restarts, with the scales of the previous program.
+    writeRegister(REG_CTRL3_C, SW_RESET);
     uint8_t ctrl3 = readRegister(REG_CTRL3_C);
+    for (int tries = 0; (ctrl3 & SW_RESET) && tries < 10; ++tries) {  // 50 us in the datasheet, less than a read
+        ctrl3 = readRegister(REG_CTRL3_C);
+    }
+    fsGyro  = 250;
+    fsAccel = 2;
 
-    setBitRegister(&ctrl3, 2);
-    clearBitRegister(&ctrl3, 6);
+    setBitRegister(&ctrl3, 2);  // IF_INC: the register address follows the reads
+    setBitRegister(&ctrl3, 6);  // BDU: a value does not change between the reads of its two bytes
 
     writeRegister(REG_CTRL3_C, ctrl3);
 }
@@ -136,7 +145,8 @@ void ISM330DL::setAccelerometerFullScale(ISM_XL_FS fs)
 
 ISM_Data ISM330DL::readGyroscopeData()
 {
-    float sensitivity = fsGyro / 32768.0;
+    // Datasheet: 8.75 mdps a unit for 250 dps, and in proportion. The scale goes over its name (286 dps).
+    float sensitivity = fsGyro * 0.000035f;
     vector<uint8_t> raw({0, 0, 0, 0, 0, 0});
 
     for (uint8_t i = 0; i < 6; ++i) {

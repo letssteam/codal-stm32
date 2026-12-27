@@ -56,6 +56,12 @@ class STM32Serial : public Serial {
 
     uint32_t getBaud() { return baudrate; }
 
+    /**
+     * Writes now, by polling, without interrupts nor timers: for the report of a fault.
+     * @return false when the port is not initialised
+     */
+    bool writeNow(const char* data, uint32_t length);
+
     void enableHalfDuplexTransmitter();
     void enableHalfDuplexReceiver();
 };

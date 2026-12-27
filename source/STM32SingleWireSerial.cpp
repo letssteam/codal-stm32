@@ -404,8 +404,6 @@ STM32SingleWireSerial::STM32SingleWireSerial(STM32Pin& pin, uint16_t bufferSize,
       serial{new STM32Serial(pin, nc_pin)}
 {
 }
-{
-}
 
 void STM32SingleWireSerial::init(uint32_t baudrate, LengthSerial databits, ParitySerial parity, StopBitSerial stopBit)
 {

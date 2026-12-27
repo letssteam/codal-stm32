@@ -1,8 +1,15 @@
+// The FIFO of the SPI must not run empty during transfer(): this file is optimised even when the
+// target is built with -O0.
+#pragma GCC optimize("O2")
+
 #include "STM32SPI.h"
+
+#include <cstring>
 
 #include "CodalConfig.h"
 #include "CodalDmesg.h"
 #include "ErrorNo.h"
+#include "stm32yyxx_ll_spi.h"
 
 using namespace codal;
 using namespace std;
@@ -124,6 +131,44 @@ void STM32SPI::writeTransaction(uint8_t data)
 {
     if (!isOnTransaction) return;
     buffer.push_back(data);
+}
+
+int STM32SPI::transfer(const uint8_t* data, uint32_t length)
+{
+    if (!isOnTransaction) return DEVICE_INVALID_STATE;
+    if (length == 0) return DEVICE_OK;
+    if (data == nullptr) return DEVICE_INVALID_PARAMETER;
+
+    SPI_TypeDef* spi = hspi.Instance;
+    __HAL_SPI_ENABLE(&hspi);
+
+#ifdef SPI_SR_FTLVL
+    // A write of 16 bits puts two bytes in the FIFO, the low one first: the order of the memory.
+    for (; length >= 2; length -= 2, data += 2) {
+        uint16_t pair;
+        memcpy(&pair, data, sizeof(pair));
+        while (!LL_SPI_IsActiveFlag_TXE(spi));
+        LL_SPI_TransmitData16(spi, pair);
+    }
+#endif
+
+    for (; length > 0; --length, ++data) {
+        while (!LL_SPI_IsActiveFlag_TXE(spi));
+        LL_SPI_TransmitData8(spi, *data);
+    }
+
+#ifdef SPI_SR_FTLVL
+    while (LL_SPI_GetTxFIFOLevel(spi) != LL_SPI_TX_FIFO_EMPTY);
+#else
+    while (!LL_SPI_IsActiveFlag_TXE(spi));
+#endif
+    while (LL_SPI_IsActiveFlag_BSY(spi));
+
+    // Nobody read the answers: endTransaction() must not take them for its own.
+    while (LL_SPI_IsActiveFlag_RXNE(spi)) (void)LL_SPI_ReceiveData8(spi);
+    LL_SPI_ClearFlag_OVR(spi);
+
+    return DEVICE_OK;
 }
 
 uint8_t* STM32SPI::write(uint8_t* tx_buffer, uint8_t* rx_buffer, uint16_t len)

@@ -149,6 +149,27 @@ class STM32SPI : public codal::SPI {
      */
     void write16Transaction(uint8_t data);
 
+    using SPI::transfer;
+
+    /**
+     * @brief Sends a block of bytes now, straight from the memory of the caller, and drops the answers.
+     * For a display: no copy, and no wait for the answer of each byte.
+     *
+     * Between beginTransaction() and endTransaction(), as many times as needed. The bytes given to
+     * writeTransaction() still leave at endTransaction(), so after these.
+     *
+     * @param data the bytes to send
+     * @param length how many
+     * @return DEVICE_OK, DEVICE_INVALID_STATE outside a transaction, DEVICE_INVALID_PARAMETER without data.
+     *
+     * @code
+     * spi.beginTransaction();
+     * spi.transfer(image, sizeof(image));
+     * spi.endTransaction();
+     * @endcode
+     */
+    int transfer(const uint8_t* data, uint32_t length);
+
     void disableMISO() { isMISODisabled = true; }
     void enableMISO() { isMISODisabled = false; }
 

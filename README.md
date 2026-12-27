@@ -103,7 +103,10 @@ We welcome contributions to improve the Codal STM32 library. Please feel free to
 
 ## License
 
-This project is licensed under the MIT License. Please see the LICENSE file for more details.
+[GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md) to link with the
+software of STMicroelectronics under SLA0044 (Bluetooth and USB). The third-party files keep their own licenses, written in their headers or beside them: STM32Cube, CMSIS, the Arduino core and the sensor drivers of STMicroelectronics.
+
+The code published before this change was under the BSD-3-Clause license: its notice stays in [LICENSES/BSD-3-Clause.txt](LICENSES/BSD-3-Clause.txt).
 
 ## Useful Resources
 

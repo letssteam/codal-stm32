@@ -5,8 +5,10 @@
 #include <vector>
 
 namespace PCMUtils {
-float toDecibel(std::vector<int16_t>& data)
+inline float toDecibel(std::vector<int16_t>& data)
 {
+    if (data.empty()) return -INFINITY;  // like silence
+
     uint64_t sum           = 0;
     uint32_t avgSquaredRMS = 0;
 

@@ -17,20 +17,20 @@ FrameBuffer::FrameBuffer(unsigned widthPixel, unsigned heightPixel, FrameBuffer:
 {
     switch (this->format) {
         case Format::MONO_VLSB:
-            pages      = height / 8;
+            pages      = (height + 7) / 8;  // the last page may be incomplete
             bufferSize = pages * width;
             break;
 
         case Format::GS4_HMSB:
             pages      = 0;
-            bufferSize = height * (width / 2);
+            bufferSize = height * ((width + 1) / 2);  // two pixels a byte
             break;
 
         default:
             break;
     }
 
-    buffer = new uint8_t[bufferSize];
+    buffer = new uint8_t[bufferSize]();
 }
 
 FrameBuffer::~FrameBuffer()
@@ -81,7 +81,7 @@ void FrameBuffer::drawPixel(unsigned x, unsigned y, uint16_t color)
 
         case Format::GS4_HMSB: {
             uint8_t value = color & 0x000F;
-            uint8_t* data = &buffer[y * (width / 2) + (x / 2)];
+            uint8_t* data = &buffer[y * ((width + 1) / 2) + (x / 2)];
 
             if ((x & 0x01) == 1) {
                 *data &= 0xF0;
@@ -140,7 +140,7 @@ uint16_t FrameBuffer::getPixelColor(uint8_t x, uint8_t y)
             break;
 
         case Format::GS4_HMSB: {
-            uint8_t data = buffer[y * (width / 2) + (x / 2)];
+            uint8_t data = buffer[y * ((width + 1) / 2) + (x / 2)];
 
             if ((x & 0x01) == 1) {
                 return data & 0x0F;
@@ -193,7 +193,8 @@ void FrameBuffer::drawSegment(int16_t x1, int16_t y1, int16_t x2, int16_t y2, ui
         }
         for (uint8_t s = 0; s < size; ++s) {
             for (int16_t y = y1; y <= y2; ++y) {
-                int16_t x = x1 + dx * (y - y1) / dy + s;
+                // dy is 0 only between two equal points
+                int16_t x = x1 + (dy == 0 ? 0 : dx * (y - y1) / dy) + s;
                 drawPixel(x, y, color);
             }
         }
@@ -205,12 +206,18 @@ void FrameBuffer::drawLine(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8
     int16_t dx = x2 - x1;
     int16_t dy = y2 - y1;
 
+    // no direction
+    if (dx == 0 && dy == 0) {
+        drawSegment(x1, y1, x2, y2, size, color);
+        return;
+    }
+
     if (abs(dy) < abs(dx)) {
         if (x2 < x1) {
             swapPoint(x1, y1, x2, y2);
         }
         for (uint8_t s = 0; s < size; ++s) {
-            for (uint8_t x = 0; x < width; x++) {
+            for (int x = 0; x < (int)width; x++) {
                 int16_t y = y1 + std::ceil(dy * (x - x1)) / dx + s;
                 drawPixel(x, y, color);
             }
@@ -221,7 +228,7 @@ void FrameBuffer::drawLine(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8
             swapPoint(x1, y1, x2, y2);
         }
         for (uint8_t s = 0; s < size; ++s) {
-            for (uint8_t y = 0; y < height; y++) {
+            for (int y = 0; y < (int)height; y++) {
                 int16_t x = x1 + std::ceil(dx * (y - y1)) / dy + s;
                 drawPixel(x, y, color);
             }

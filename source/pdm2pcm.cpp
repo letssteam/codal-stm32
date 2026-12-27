@@ -4,6 +4,12 @@
 
 using namespace std;
 
+// A sound too loud stays at the end of the scale, instead of changing sign.
+static int16_t saturate(int32_t value)
+{
+    return (int16_t)min<int32_t>(max<int32_t>(value, INT16_MIN), INT16_MAX);
+}
+
 PDM2PCM::PDM2PCM(uint16_t lowpass_order, uint16_t decimation_value, uint16_t hipass_value, uint16_t gain)
     : lowpass_order(lowpass_order), decimation(decimation_value), hipass_value(hipass_value), gain(gain)
 {
@@ -34,7 +40,7 @@ vector<int16_t> PDM2PCM::lowpassAndDecimation(uint16_t* data, uint16_t size)
             }
         }
 
-        result.push_back(int16_t(sum * 65'535) - 32'767);
+        result.push_back(saturate(int32_t(sum * 65'535) - 32'767));
     }
 
     return result;
@@ -42,9 +48,9 @@ vector<int16_t> PDM2PCM::lowpassAndDecimation(uint16_t* data, uint16_t size)
 
 void PDM2PCM::hipass(std::vector<int16_t>* vec)
 {
-    for_each(vec->begin(), vec->end(), [&](int16_t& v) { v -= this->hipass_value; });
+    for_each(vec->begin(), vec->end(), [&](int16_t& v) { v = saturate((int32_t)v - this->hipass_value); });
 }
 void PDM2PCM::applyGgain(std::vector<int16_t>* vec)
 {
-    for_each(vec->begin(), vec->end(), [&](int16_t& v) { v *= this->gain; });
+    for_each(vec->begin(), vec->end(), [&](int16_t& v) { v = saturate((int32_t)v * this->gain); });
 }

@@ -119,16 +119,21 @@ int STM32I2C::write(uint16_t address, uint8_t* data, int len, bool repeated)
 {
     beginTransmission(address);
     write(data, len);
-    endTransmission(!repeated);
 
-    return DEVICE_OK;
+    return endTransmission(!repeated) == I2C_OK ? DEVICE_OK : DEVICE_I2C_ERROR;
 }
 
 int STM32I2C::read(uint16_t address, uint8_t* data, int len, bool repeated)
 {
-    auto result = read(address, len, !repeated);
-    memcpy(data, result.data(), len);
-    return DEVICE_OK;
+    i2c_init(&i2c);
+    setXferOptions(!repeated);
+    i2c_status_e status = i2c_master_read(&i2c, address, data, len);
+    i2c_deinit(&i2c);
+
+    if (status == I2C_OK) return DEVICE_OK;
+
+    memset(data, 0, len);
+    return DEVICE_I2C_ERROR;
 }
 
 void STM32I2C::setXferOptions(bool sendStop)

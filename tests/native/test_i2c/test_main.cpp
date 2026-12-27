@@ -69,6 +69,18 @@ void reads_zeros_without_a_sensor()
     TEST_ASSERT_EQUAL(0, data[0]);
 }
 
+void the_result_tells_if_the_sensor_answered()
+{
+    uint8_t data[2] = {1, 2};
+    TEST_ASSERT_EQUAL(DEVICE_OK, bus.write(0xEC, data, 2));
+    TEST_ASSERT_EQUAL(DEVICE_OK, bus.read(0xEC, data, 2));
+
+    TEST_ASSERT_EQUAL(DEVICE_I2C_ERROR, bus.write(0x20, data, 2));
+    TEST_ASSERT_EQUAL(DEVICE_I2C_ERROR, bus.read(0x20, data, 2));
+    TEST_ASSERT_EQUAL(0, data[0]);
+    TEST_ASSERT_EQUAL(0, data[1]);
+}
+
 void refuses_to_end_what_was_not_begun()
 {
     TEST_ASSERT_EQUAL(I2C_ERROR, bus.endTransmission());
@@ -92,6 +104,7 @@ int main()
     RUN_TEST(an_empty_message_tells_if_the_sensor_is_there);
     RUN_TEST(reports_a_missing_sensor);
     RUN_TEST(reads_zeros_without_a_sensor);
+    RUN_TEST(the_result_tells_if_the_sensor_answered);
     RUN_TEST(refuses_to_end_what_was_not_begun);
     RUN_TEST(forgets_what_was_written_before_the_message);
     return UNITY_END();

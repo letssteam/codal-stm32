@@ -820,6 +820,9 @@ i2c_status_e i2c_master_write(i2c_t* obj, uint8_t dev_address, uint8_t* data, ui
                 }
             }
         }
+        else {
+            ret = I2C_ERROR;  // the HAL refused the transfer: nothing went out
+        }
     }
     return ret;
 }
@@ -896,6 +899,9 @@ i2c_status_e i2c_master_read(i2c_t* obj, uint8_t dev_address, uint8_t* data, uin
                 ret = I2C_ERROR;
             }
         }
+    }
+    else {
+        ret = I2C_ERROR;  // the HAL refused the transfer: nothing came in
     }
     return ret;
 }

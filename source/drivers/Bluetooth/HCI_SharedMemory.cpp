@@ -1,6 +1,7 @@
 #include "HCI_SharedMemory.h"
 
 #if defined(STM32WBxx)
+    #include "BleEventQueue.h"
     #include "app_conf.h"
     #include "clock.h"
     #include "hw.h"
@@ -29,11 +30,9 @@ PLACE_IN_SECTION("MB_MEM2") ALIGN(4) static uint8_t HciAclDataBuffer[sizeof(TL_P
 /* global var used as semaphore to control incoming events */
 volatile bool sys_event; /* true : M0 core is already up and running */
 
-constexpr uint32_t BLE_IPCC_TIMEOUT          = 1'000;
-constexpr uint32_t SEND_COMMAND_TIMEOUT      = 3'000;
-constexpr uint16_t RECEIVED_BLE_EVENT_LENGTH = 16;
-static TL_Evt_t received_ble_evt[RECEIVED_BLE_EVENT_LENGTH];
-static uint16_t received_ble_evt_pos = 0;
+constexpr uint32_t BLE_IPCC_TIMEOUT     = 1'000;
+constexpr uint32_t SEND_COMMAND_TIMEOUT = 3'000;
+static BleEventQueue received_events;
 
 /*  returns true if sys_event was received, false otherwise */
 static bool sysevt_wait(void)
@@ -92,14 +91,8 @@ static void syscmd_status_not(SHCI_TL_CmdStatus_t status)
 void evt_received(TL_EvtPacket_t* hcievt)
 {
     if (hcievt->evtserial.type == TL_BLEEVT_PKT_TYPE) {
-        if (received_ble_evt_pos < RECEIVED_BLE_EVENT_LENGTH) {
-            received_ble_evt[received_ble_evt_pos].evtcode = hcievt->evtserial.evt.evtcode;
-            received_ble_evt[received_ble_evt_pos].plen    = hcievt->evtserial.evt.plen;
-            memcpy(received_ble_evt[received_ble_evt_pos].payload, hcievt->evtserial.evt.payload,
-                   hcievt->evtserial.evt.plen);
-
-            received_ble_evt_pos++;
-        }
+        const TL_Evt_t& evt = hcievt->evtserial.evt;
+        received_events.push(evt.evtcode, evt.payload, evt.plen);
     }
 
     /*  In case Event belongs to the Evt Pool we need to inform  */
@@ -109,17 +102,13 @@ void evt_received(TL_EvtPacket_t* hcievt)
     }
 }
 
-TL_Evt_t next_received_event()
+/* the interrupt that receives the events must not add one meanwhile */
+static void remove_first_event()
 {
-    if (received_ble_evt_pos > 0) {
-        TL_Evt_t result = received_ble_evt[0];
-        received_ble_evt_pos--;
-        memmove(received_ble_evt, received_ble_evt + 1, received_ble_evt_pos);
-        return result;
-    }
-    else {
-        return TL_Evt_t{.evtcode = 0xFF, .plen = 0, .payload = {}};
-    }
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    received_events.pop();
+    __set_PRIMASK(primask);
 }
 
 static void acl_data_ack(void) {}
@@ -151,14 +140,17 @@ vector<uint8_t> HCI_SharedMemory::sendCommand(OpCodeCommand command, uint8_t nbA
     TL_BLE_SendCmd(NULL, 0);
 
     for (uint32_t start = getCurrentMillis(); getCurrentMillis() - start < SEND_COMMAND_TIMEOUT;) {
-        TL_Evt_t evt = next_received_event();
+        if (received_events.empty()) continue;
 
-        if (evt.evtcode != 0xFF && evt.plen >= 4) {
-            uint8_t* payload     = evt.payload + 3;
-            uint8_t payload_size = evt.plen - 3;
-
-            return vector<uint8_t>(payload, payload + payload_size);
+        vector<uint8_t> answer;
+        const uint8_t size = received_events.size();
+        if (received_events.code() != 0xFF && size >= 4) {
+            const uint8_t* payload = received_events.payload();
+            answer.assign(payload + 3, payload + size);
         }
+        remove_first_event();
+
+        if (!answer.empty()) return answer;
     }
 
     return vector<uint8_t>();

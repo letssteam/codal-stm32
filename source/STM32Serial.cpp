@@ -147,13 +147,19 @@ bool STM32Serial::writeNow(const char* data, uint32_t length)
     LL_USART_DisableIT_TC(uart);
     LL_USART_EnableDirectionTx(uart);
 
+    // A character lasts 87 µs at 115200 baud: the bound only avoids a dead port.
+    const uint32_t patience = 200'000;
+
     for (uint32_t i = 0; i < length; i++) {
-        // A character lasts 87 µs at 115200 baud: the bound only avoids a dead port.
-        for (volatile uint32_t turns = 200'000; turns != 0 && !LL_USART_IsActiveFlag_TXE(uart); turns = turns - 1) {
+        volatile uint32_t turns = patience;
+        while (turns != 0 && !LL_USART_IsActiveFlag_TXE(uart)) {
+            turns = turns - 1;
         }
         LL_USART_TransmitData8(uart, (uint8_t)data[i]);
     }
-    for (volatile uint32_t turns = 200'000; turns != 0 && !LL_USART_IsActiveFlag_TC(uart); turns = turns - 1) {
+    volatile uint32_t turns = patience;
+    while (turns != 0 && !LL_USART_IsActiveFlag_TC(uart)) {
+        turns = turns - 1;
     }
     return true;
 }

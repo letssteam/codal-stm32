@@ -20,6 +20,7 @@ SOURCES_test_lsm6dsl         := STM32I2C.cpp drivers/LSM6DSL/LSM6DSL.cpp
 C_SOURCE_test_lsm6dsl        := drivers/LSM6DSL/LSM6DSL_ACC_GYRO_Driver.c
 C_SOURCE_test_twi            := twi.c
 SOURCES_test_spi             := STM32SPI.cpp
+SOURCES_test_serial          := STM32Serial.cpp
 
 # helpers/ comes first: its fakes stand for the headers of the board. char is unsigned on ARM.
 SENSORS      := HTS221 LSM6DSL
@@ -38,6 +39,9 @@ HAL_FLAGS    := -DSTM32WBxx -DSTM32WB55xx -DHAL_I2C_MODULE_ENABLED -DVARIANT_H='
 
 # The SPI of the board, with its FIFO, is a fake one.
 %/test_spi: INCLUDES := -Itest_spi $(INCLUDES)
+
+# The serial port is a fake one, which receives when the test wants.
+%/test_serial: INCLUDES := -Itest_serial -DCODAL_STM32_PIN_H $(INCLUDES)
 
 SANITIZERS   := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 

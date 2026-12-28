@@ -62,6 +62,7 @@ int STM32Serial::enableInterrupt(SerialInterruptType t)
 {
     if (t == RxInterrupt) {
         uart_attach_rx_callback(&serial, RxIRQ);
+        HAL_NVIC_EnableIRQ(serial.irq);  // the line above leaves it off when a reception already runs
     }
     else if (t == TxInterrupt) {
         while (txBufferedSize() > 0) {
@@ -74,6 +75,9 @@ int STM32Serial::enableInterrupt(SerialInterruptType t)
 
 int STM32Serial::disableInterrupt(SerialInterruptType t)
 {
+    // The transmission polls: only the reception has an interrupt.
+    if (t == RxInterrupt) HAL_NVIC_DisableIRQ(serial.irq);
+
     return DEVICE_OK;
 }
 
@@ -115,19 +119,8 @@ void STM32Serial::RxIRQ(serial_t* obj)
 {
     unsigned char c;
 
-    if (uart_getc(obj, &c) == 0) {
-        STM32Serial* ser = mapSerialInstance[obj];
-
-        // The buffer exists from the first read only.
-        if (!(ser->status & CODAL_SERIAL_STATUS_RX_BUFF_INIT)) return;
-
-        uint16_t i       = (unsigned int)(ser->rxBuffHead + 1) % ser->rxBuffSize;
-
-        if (i != ser->rxBuffTail) {
-            ser->rxBuff[ser->rxBuffHead] = c;
-            ser->rxBuffHead              = i;
-        }
-    }
+    // Serial stores the character and wakes the fiber that waits for it.
+    if (uart_getc(obj, &c) == 0) mapSerialInstance[obj]->dataReceived(static_cast<char>(c));
 }
 
 void STM32Serial::enableHalfDuplexTransmitter()

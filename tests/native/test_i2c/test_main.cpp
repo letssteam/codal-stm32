@@ -95,6 +95,58 @@ void forgets_what_was_written_before_the_message()
     TEST_ASSERT_EQUAL(2, sensor.messages[0].size());
 }
 
+// Runs every kind of transfer, and checks the frequency of each.
+static void expectFrequency(codal::STM32I2C& i2c, uint32_t expected)
+{
+    uint8_t data[2] = {1, 2};
+
+    busFrequency    = 0;
+    i2c.write(0xEC, data, 2);
+    TEST_ASSERT_EQUAL(expected, busFrequency);
+
+    busFrequency = 0;
+    i2c.read(0xEC, data, 2);
+    TEST_ASSERT_EQUAL(expected, busFrequency);
+
+    busFrequency = 0;
+    i2c.read(0xEC, (size_t)2);
+    TEST_ASSERT_EQUAL(expected, busFrequency);
+
+    busFrequency = 0;
+    i2c.isDeviceAvailable(0xEC);
+    TEST_ASSERT_EQUAL(expected, busFrequency);
+}
+
+void every_transfer_uses_the_frequency()
+{
+    STM32I2C i2c(sda, scl);
+    expectFrequency(i2c, 100'000);
+
+    TEST_ASSERT_EQUAL(DEVICE_OK, i2c.setFrequency(400'000));
+    expectFrequency(i2c, 400'000);
+}
+
+// The peripheral knows three speeds only.
+void never_goes_faster_than_asked()
+{
+    STM32I2C i2c(sda, scl);
+    const uint32_t cases[][2] = {{100'000, 100'000}, {399'999, 100'000},     {400'000, 400'000},
+                                 {999'999, 400'000}, {1'000'000, 1'000'000}, {3'400'000, 1'000'000}};
+    for (auto& c : cases) {
+        TEST_ASSERT_EQUAL(DEVICE_OK, i2c.setFrequency(c[0]));
+        expectFrequency(i2c, c[1]);
+    }
+}
+
+void refuses_a_frequency_that_is_too_low()
+{
+    STM32I2C i2c(sda, scl);
+    i2c.setFrequency(400'000);
+    TEST_ASSERT_EQUAL(DEVICE_INVALID_PARAMETER, i2c.setFrequency(99'999));
+    TEST_ASSERT_EQUAL(DEVICE_INVALID_PARAMETER, i2c.setFrequency(0));
+    expectFrequency(i2c, 400'000);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -107,5 +159,8 @@ int main()
     RUN_TEST(the_result_tells_if_the_sensor_answered);
     RUN_TEST(refuses_to_end_what_was_not_begun);
     RUN_TEST(forgets_what_was_written_before_the_message);
+    RUN_TEST(every_transfer_uses_the_frequency);
+    RUN_TEST(never_goes_faster_than_asked);
+    RUN_TEST(refuses_a_frequency_that_is_too_low);
     return UNITY_END();
 }

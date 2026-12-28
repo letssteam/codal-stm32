@@ -200,7 +200,7 @@ class STM32SPI : public codal::SPI {
 
     uint8_t getClockPhase()
     {
-        if ((mode == SPI_MODE_0) || (mode == SPI_MODE_2)) {
+        if ((mode == SPI_MODE0_C) || (mode == SPI_MODE2_C)) {
             return SPI_PHASE_1EDGE;
         }
         else {
@@ -210,7 +210,7 @@ class STM32SPI : public codal::SPI {
 
     uint8_t getClockPolarity()
     {
-        if ((mode == SPI_MODE_0) || (mode == SPI_MODE_1)) {
+        if ((mode == SPI_MODE0_C) || (mode == SPI_MODE1_C)) {
             return SPI_POLARITY_LOW;
         }
         else {

@@ -22,13 +22,10 @@
 extern "C" {
 #endif
 
-/**
- * @brief  Function called to read the current micro second
- * @param  None
- * @retval None
- */
 uint32_t getCurrentMicros(void)
 {
+    // Read the millisecond tick twice around the SysTick counter reading to
+    // detect a tick rollover between them, then add the elapsed fraction of the current tick
     uint32_t m0        = HAL_GetTick();
     __IO uint32_t u0   = SysTick->VAL;
     uint32_t m1        = HAL_GetTick();
@@ -36,106 +33,129 @@ uint32_t getCurrentMicros(void)
     const uint32_t tms = SysTick->LOAD + 1;
 
     if (m1 != m0) {
-        return (m1 * 1'000 + ((tms - u1) * 1'000) / tms);
+        return (m1 * 1000 + ((tms - u1) * 1000) / tms);
     }
     else {
-        return (m0 * 1'000 + ((tms - u0) * 1'000) / tms);
+        return (m0 * 1000 + ((tms - u0) * 1000) / tms);
     }
 }
 
-/**
- * @brief  Function called wto read the current millisecond
- * @param  None
- * @retval None
- */
 uint32_t getCurrentMillis(void)
 {
     return HAL_GetTick();
 }
 
-/**
- * @brief  Enable the specified clock if not already set
- * @param  source: clock source: LSE_CLOCK, LSI_CLOCK, HSI_CLOCK or HSE_CLOCK
- * @retval None
- */
 void enableClock(sourceClock_t source)
 {
+#if defined(USE_HALV2_DRIVER)
+    hal_status_t status;
+    enableBackupDomain();
+    switch (source) {
+        case LSI_CLOCK:
+            status = HAL_RCC_LSI_Enable();
+            break;
+        case HSI_CLOCK:
+            /* Compute divider should be done ? */
+            status = HAL_RCC_HSIK_Enable(HAL_RCC_HSIK_DIV1);
+            break;
+        case LSE_CLOCK:
+            status = HAL_RCC_LSE_Enable(HAL_RCC_LSE_ON, HAL_RCC_LSE_DRIVE_LOW);
+            break;
+        case HSE_CLOCK:
+            status = HAL_RCC_HSE_Enable(HAL_RCC_HSE_ON);
+            break;
+        default:
+            /* No valid clock to enable */
+            status = HAL_ERROR;
+            break;
+    }
+    if (status != HAL_OK) {
+        Error_Handler();
+    }
+#else
     RCC_OscInitTypeDef RCC_OscInitStruct = {0};
-#if defined(RCC_PLL_NONE)
-    #if defined(STM32WBAxx)
+    #if defined(RCC_PLL_NONE)
+        #if defined(STM32WBAxx)
     RCC_OscInitStruct.PLL1.PLLState = RCC_PLL_NONE;
-    #else
+        #else
     RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+        #endif
     #endif
-#endif
 
-#if defined(STM32MP1xx)
+    #if defined(STM32MP1xx)
     /** Clock source selection is done by First Stage Boot Loader on Cortex A
      *  See variant.cpp for corresponding boards.
      */
     if (!IS_ENGINEERING_BOOT_MODE()) {
         return;
     }
-#endif /* STM32MP1xx */
+    #endif /* STM32MP1xx */
 
     enableBackupDomain();
 
     switch (source) {
         case LSI_CLOCK:
-#ifdef RCC_FLAG_LSI1RDY
+    #ifdef RCC_FLAG_LSI1RDY
             __HAL_RCC_LSI1_ENABLE();
             if (__HAL_RCC_GET_FLAG(RCC_FLAG_LSI1RDY) == RESET) {
-    #ifdef RCC_OSCILLATORTYPE_LSI1
+        #ifdef RCC_OSCILLATORTYPE_LSI1
                 RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_LSI1;
-    #else
+        #else
                 RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_LSI;
-    #endif
-    #ifdef RCC_LSI1_ON
+        #endif
+        #ifdef RCC_LSI1_ON
                 RCC_OscInitStruct.LSIState = RCC_LSI1_ON;
-    #else
+        #else
                 RCC_OscInitStruct.LSIState = RCC_LSI_ON;
-    #endif
+        #endif
             }
-#else
+    #else
             __HAL_RCC_LSI_ENABLE();
             if (__HAL_RCC_GET_FLAG(RCC_FLAG_LSIRDY) == RESET) {
                 RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_LSI;
                 RCC_OscInitStruct.LSIState       = RCC_LSI_ON;
             }
-#endif
+    #endif
             break;
         case HSI_CLOCK:
+    #if defined(__HAL_RCC_HSI_ENABLE)
             __HAL_RCC_HSI_ENABLE();
+    #endif
+    #if defined(__HAL_RCC_HSI_CONFIG)
+            __HAL_RCC_HSI_CONFIG(RCC_HSI_ON);
+    #endif
             if (__HAL_RCC_GET_FLAG(RCC_FLAG_HSIRDY) == RESET) {
                 RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
                 RCC_OscInitStruct.HSIState       = RCC_HSI_ON;
-#if defined(STM32MP1xx)
+    #if !defined(STM32WB0x) && !defined(STM32WL3x)
+        #if defined(STM32MP1xx)
                 RCC_OscInitStruct.HSICalibrationValue = 0x00;
-#else
+        #else
                 RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
-#endif
+        #endif
+    #endif
             }
             break;
         case LSE_CLOCK:
             __HAL_RCC_LSE_CONFIG(RCC_LSE_ON);
             if (__HAL_RCC_GET_FLAG(RCC_FLAG_LSERDY) == RESET) {
-#ifdef __HAL_RCC_LSEDRIVE_CONFIG
-    #ifdef RCC_LSEDRIVE_LOW
+    #ifdef __HAL_RCC_LSEDRIVE_CONFIG
+        #ifdef RCC_LSEDRIVE_LOW
                 __HAL_RCC_LSEDRIVE_CONFIG(RCC_LSEDRIVE_LOW);
-    #else
+        #else
                 __HAL_RCC_LSEDRIVE_CONFIG(RCC_LSEDRIVE_MEDIUMLOW);
+        #endif
     #endif
-#endif
                 RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_LSE;
                 RCC_OscInitStruct.LSEState       = RCC_LSE_ON;
             }
             break;
         case HSE_CLOCK: {
-#if defined(RCC_HSE_BYPASS_PWR) && defined(LORAWAN_BOARD_HAS_TCXO) && (LORAWAN_BOARD_HAS_TCXO == 1)
+    #if defined(RCC_HSE_BYPASS_PWR) && defined(LORAWAN_BOARD_HAS_TCXO) && (LORAWAN_BOARD_HAS_TCXO == 1)
             uint32_t HSEState = RCC_HSE_BYPASS_PWR;
-#else
+    #else
             uint32_t HSEState = RCC_HSE_ON;
-#endif
+    #endif
             __HAL_RCC_HSE_CONFIG(HSEState);
             if (__HAL_RCC_GET_FLAG(RCC_FLAG_HSERDY) == RESET) {
                 RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
@@ -153,6 +173,7 @@ void enableClock(sourceClock_t source)
         }
         hsem_unlock(CFG_HW_RCC_SEMID);
     }
+#endif /* USE_HALV2_DRIVER */
 }
 
 void configHSECapacitorTuning(void)
@@ -167,11 +188,6 @@ void configHSECapacitorTuning(void)
 #endif
 }
 
-/**
- * @brief  This function enables clocks for some system IP
- * @param  None
- * @retval None
- */
 void configIPClock(void)
 {
 #ifdef HSEM_BASE

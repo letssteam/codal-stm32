@@ -108,7 +108,7 @@ STM32LowLevelTimer::STM32LowLevelTimer(TIM_TypeDef* timer, uint8_t irqn) : LowLe
     TimHandle.Lock     = HAL_UNLOCKED;
     TimHandle.State    = HAL_TIM_STATE_RESET;
 
-    enableTimerClock(&TimHandle);
+    enableTimerClock(TimHandle.Instance);
 
     /* Configure timer with some default values */
     TimHandle.Init.Prescaler     = (uint32_t)((SystemCoreClock / 1'000'000) - 1);

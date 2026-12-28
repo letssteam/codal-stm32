@@ -188,7 +188,7 @@ inline int pinmap_function(PinName, int)
     return 0;
 }
 
-enum spi_mode_e { SPI_MODE_0, SPI_MODE_1, SPI_MODE_2, SPI_MODE_3 };
+enum spi_mode_e { SPI_MODE0_C, SPI_MODE1_C, SPI_MODE2_C, SPI_MODE3_C };
 #define SPI_SPEED_CLOCK_DIV2_MHZ 2u
 #define SPI_SPEED_CLOCK_DIV4_MHZ 4u
 #define SPI_SPEED_CLOCK_DIV8_MHZ 8u

@@ -31,7 +31,7 @@ constexpr IRQn_Type FAKE_IRQ = 36;
 inline serial_t* fakePort    = nullptr;  // the port whose reception runs
 inline bool fakeIrqEnabled   = false;
 
-inline void uart_init(serial_t* obj, uint32_t, uint32_t, uint32_t, uint32_t)
+inline void uart_init(serial_t* obj, uint32_t, uint32_t, uint32_t, uint32_t, bool, bool, bool)
 {
     obj->irq = FAKE_IRQ;
 }

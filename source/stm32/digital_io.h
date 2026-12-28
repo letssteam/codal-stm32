@@ -48,11 +48,10 @@ extern "C" {
 
 /* Exported functions ------------------------------------------------------- */
 /**
- * @brief  This function set a value to an IO
- * @param  port : one of the gpio port
- * @param  pin : one of the gpio pin
- * @param  val : 0 to set to low, any other value to set to high
- * @retval None
+ * @brief Set a value to an IO.
+ * @param port One of the GPIO ports.
+ * @param pin One of the GPIO pins.
+ * @param val 0 to set to low, any other value to set to high.
  */
 static inline void digital_io_write(GPIO_TypeDef* port, uint32_t pin, uint32_t val)
 {
@@ -65,10 +64,10 @@ static inline void digital_io_write(GPIO_TypeDef* port, uint32_t pin, uint32_t v
 }
 
 /**
- * @brief  This function read the value of an IO
- * @param  port : one of the gpio port
- * @param  pin : one of the gpio pin
- * @retval The pin state (LOW or HIGH)
+ * @brief Read the value of an IO.
+ * @param port One of the GPIO ports.
+ * @param pin One of the GPIO pins.
+ * @return The pin state (LOW or HIGH).
  */
 static inline uint32_t digital_io_read(GPIO_TypeDef* port, uint32_t pin)
 {
@@ -76,10 +75,9 @@ static inline uint32_t digital_io_read(GPIO_TypeDef* port, uint32_t pin)
 }
 
 /**
- * @brief  This function toggle value of an IO
- * @param  port : one of the gpio port
- * @param  pin : one of the gpio pin
- * @retval None
+ * @brief Toggle the value of an IO.
+ * @param port One of the GPIO ports.
+ * @param pin One of the GPIO pins.
  */
 static inline void digital_io_toggle(GPIO_TypeDef* port, uint32_t pin)
 {
@@ -87,10 +85,11 @@ static inline void digital_io_toggle(GPIO_TypeDef* port, uint32_t pin)
 }
 
 /**
- * @brief  This function set a value to an IO
- * @param  pn : Pin name
- * @param  val : 0 to set to low, any other value to set to high
- * @retval None
+ * @brief Set a value to an IO, without any pin configuration or check
+ *        (fast version of digitalWrite()).
+ * @param pn Pin name.
+ * @param ulVal 0 to set to low, any other value to set to high.
+ * @note The pin must have been configured as output beforehand, e.g. with pinMode().
  */
 static inline void digitalWriteFast(PinName pn, uint32_t ulVal)
 {
@@ -98,9 +97,11 @@ static inline void digitalWriteFast(PinName pn, uint32_t ulVal)
 }
 
 /**
- * @brief  This function read the value of an IO
- * @param  pn : Pin name
- * @retval The pin state (LOW or HIGH)
+ * @brief Read the value of an IO, without any pin configuration or check
+ *        (fast version of digitalRead()).
+ * @param pn Pin name.
+ * @return The pin state (LOW or HIGH).
+ * @note The pin must have been configured beforehand, e.g. with pinMode().
  */
 static inline int digitalReadFast(PinName pn)
 {
@@ -110,10 +111,9 @@ static inline int digitalReadFast(PinName pn)
 }
 
 /**
- * @brief  This function toggle value of an IO
- * @param  port : one of the gpio port
- * @param  pin : one of the gpio pin
- * @retval None
+ * @brief Toggle the value of an IO, without any pin configuration or check.
+ * @param pn Pin name.
+ * @note The pin must have been configured as output beforehand, e.g. with pinMode().
  */
 static inline void digitalToggleFast(PinName pn)
 {

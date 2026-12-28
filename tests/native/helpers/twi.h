@@ -27,6 +27,7 @@ struct i2c_t {
     int scl;
     int isMaster;
     int generalCall;
+    int NoStretchMode;
 };
 
 /** A sensor made of 256 registers: the first byte written is a register, the next ones go in it and after. */
@@ -58,7 +59,7 @@ class FakeSensor {
 // The sensors on the bus, by address on 8 bits.
 inline std::map<int, FakeSensor*> fakeBus;
 
-inline void i2c_init(i2c_t*) {}
+inline void i2c_init(i2c_t*, uint32_t, uint32_t) {}
 inline void i2c_deinit(i2c_t*) {}
 inline void i2c_setTiming(i2c_t*, uint32_t) {}
 

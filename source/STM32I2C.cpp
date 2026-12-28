@@ -6,12 +6,16 @@
 using namespace std;
 using namespace codal;
 
+static constexpr uint32_t I2C_FREQUENCY   = 100'000;
+static constexpr uint32_t I2C_OWN_ADDRESS = 0x33;
+
 STM32I2C::STM32I2C(STM32Pin& sda, STM32Pin& scl) : I2C(sda, scl), currentAddress(0), isOnTransmission(false)
 {
-    i2c.sda         = (PinName)sda.name;
-    i2c.scl         = (PinName)scl.name;
-    i2c.isMaster    = 1;
-    i2c.generalCall = 0;
+    i2c.sda           = (PinName)sda.name;
+    i2c.scl           = (PinName)scl.name;
+    i2c.isMaster      = 1;
+    i2c.generalCall   = 0;
+    i2c.NoStretchMode = 0;
 }
 
 int STM32I2C::setFrequency(uint32_t frequency)
@@ -35,7 +39,7 @@ i2c_status_e STM32I2C::endTransmission(bool sendStop)
 {
     if (!isOnTransmission) return i2c_status_e::I2C_ERROR;
 
-    i2c_init(&i2c);
+    i2c_init(&i2c, I2C_FREQUENCY, I2C_OWN_ADDRESS);
 
     // In one piece: each call starts again with the address, and the device would take the next byte as a register.
     // Without data, it only tells if the device answers.
@@ -53,7 +57,7 @@ i2c_status_e STM32I2C::endTransmission(bool sendStop)
 bool STM32I2C::isDeviceAvailable(uint8_t address)
 {
     bool result = false;
-    i2c_init(&i2c);
+    i2c_init(&i2c, I2C_FREQUENCY, I2C_OWN_ADDRESS);
     result = i2c_IsDeviceReady(&i2c, address, 3) == i2c_status_e::I2C_OK;
     i2c_deinit(&i2c);
 
@@ -94,7 +98,7 @@ vector<uint8_t> STM32I2C::read(uint8_t address, size_t len, bool sendStop)
 
     vector<uint8_t> data(len);
 
-    i2c_init(&i2c);
+    i2c_init(&i2c, I2C_FREQUENCY, I2C_OWN_ADDRESS);
 
     setXferOptions(sendStop);
     i2c_master_read(&i2c, address, data.data(), len);
@@ -125,7 +129,7 @@ int STM32I2C::write(uint16_t address, uint8_t* data, int len, bool repeated)
 
 int STM32I2C::read(uint16_t address, uint8_t* data, int len, bool repeated)
 {
-    i2c_init(&i2c);
+    i2c_init(&i2c, I2C_FREQUENCY, I2C_OWN_ADDRESS);
     setXferOptions(!repeated);
     i2c_status_e status = i2c_master_read(&i2c, address, data, len);
     i2c_deinit(&i2c);

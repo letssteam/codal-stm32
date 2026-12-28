@@ -40,6 +40,8 @@ The files of `source/stm32/` come from the same version of the core, from `cores
 - `HAL/stm32yyxx_hal_adc_ex.c`, `PeripheralPins.h`, `digital_io.h`, `spi_com`, `stm32_def.h`, `timer.c`: a few lines, mostly includes;
 - `STM32PWM.cpp` and `usb/webusb/` are ours.
 
+The same goes for these files of `source/`, from `cores/arduino` and the library Wire: `twi`, `wiring_analog.c`, `wiring_digital.c`, `wiring_time.c`, `WInterrupts.cpp`, `pins_arduino*`, `board.h` and `core_debug.h`. Only their includes and the types of their parameters are ours: the headers `wiring_*.h` and `WInterrupts.h` are those of an older core, because the new one takes them from ArduinoCore-API. `delayMicroseconds()` stays in `wiring_time.h`, inline. `core_debug()` prints only when `CORE_DEBUG` is defined: the core prints unless `NDEBUG` is, which CODAL does not define.
+
 To update them, format the file of the old version and the one of the new version, then merge the difference into ours with `git merge-file`.
 
 ### Key Features

@@ -37,6 +37,7 @@ namespace codal {
 class STM32I2C : public codal::I2C {
   private:
     i2c_t i2c;
+    uint32_t frequency;
 
     uint16_t currentAddress;
     std::vector<uint8_t> dataToSent;
@@ -45,9 +46,12 @@ class STM32I2C : public codal::I2C {
   public:
     STM32I2C(STM32Pin& sda, STM32Pin& scl);
 
-    /** Set the frequency of the I2C interface
+    /** Set the frequency of the I2C interface, from the next transfer. 100 kHz by default.
+     *
+     * The bus goes at 100 kHz, 400 kHz or 1 MHz: the fastest one that is not above `frequency`.
      *
      * @param frequency The bus frequency in hertz
+     * @return DEVICE_OK, or DEVICE_INVALID_PARAMETER under 100 kHz: the frequency does not change.
      */
     int setFrequency(uint32_t frequency) final override;
 

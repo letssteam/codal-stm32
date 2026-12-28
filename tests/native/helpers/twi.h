@@ -59,9 +59,13 @@ class FakeSensor {
 // The sensors on the bus, by address on 8 bits.
 inline std::map<int, FakeSensor*> fakeBus;
 
-inline void i2c_init(i2c_t*, uint32_t, uint32_t) {}
+inline uint32_t busFrequency = 0;  // the one of the last transfer
+
+inline void i2c_init(i2c_t*, uint32_t frequency, uint32_t)
+{
+    busFrequency = frequency;
+}
 inline void i2c_deinit(i2c_t*) {}
-inline void i2c_setTiming(i2c_t*, uint32_t) {}
 
 inline i2c_status_e i2c_IsDeviceReady(i2c_t*, uint8_t address, uint32_t)
 {

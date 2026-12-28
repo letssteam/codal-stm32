@@ -40,6 +40,9 @@ class Serial {
     int txBufferedSize() { return 0; }
     void dataTransmitted() {}
 
+    // Serial::redirect() changes the pins, then sets this speed again.
+    uint32_t baudrate = 0;
+
     // No buffer before the first read.
     uint8_t* rxBuff = nullptr;
     uint8_t rxBuffSize;

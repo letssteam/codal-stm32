@@ -38,14 +38,15 @@ STM32Serial::~STM32Serial()
 
 void STM32Serial::init(uint32_t baudrate, LengthSerial databits, ParitySerial parity, StopBitSerial stopBit)
 {
-    this->baudrate = baudrate;
-    this->databits = databits;
-    this->parity   = parity;
-    this->stopBit  = stopBit;
+    this->baudrate   = baudrate;
+    Serial::baudrate = baudrate;  // the one that redirect() sets again
+    this->databits   = databits;
+    this->parity     = parity;
+    this->stopBit    = stopBit;
 
-    serial.pin_tx  = (PinName)txPin->name;
-    serial.pin_cts = NC;
-    serial.pin_rts = NC;
+    serial.pin_tx    = (PinName)txPin->name;
+    serial.pin_cts   = NC;
+    serial.pin_rts   = NC;
 
     if (rxPin->name == PinNumber::NC) {
         serial.pin_rx = PinName::NC;
@@ -87,6 +88,7 @@ int STM32Serial::setBaudrate(uint32_t baudrate)
 
     uart_deinit(&serial);
     uart_init(&serial, baudrate, (uint32_t)databits, (uint32_t)parity, (uint32_t)stopBit, false, false, false);
+    uart_attach_rx_callback(&serial, RxIRQ);  // uart_deinit() stopped the reception
 
     return DEVICE_OK;
 }

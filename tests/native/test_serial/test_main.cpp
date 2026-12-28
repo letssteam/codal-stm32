@@ -10,6 +10,8 @@ class Port : public STM32Serial {
   public:
     using STM32Serial::disableInterrupt;
     using STM32Serial::enableInterrupt;
+    using STM32Serial::setBaudrate;
+    uint32_t speedOfSerial() const { return Serial::baudrate; }
     using STM32Serial::STM32Serial;
 };
 
@@ -59,11 +61,31 @@ static void the_end_of_a_transmission_leaves_the_reception_on()
     TEST_ASSERT_TRUE(fakeReceive('a'));
 }
 
+// A new speed stops the port and starts it again: the reception must start again too.
+static void a_new_speed_leaves_the_reception_on()
+{
+    Port port(tx, rx);
+    port.init(115'200);
+
+    TEST_ASSERT_EQUAL(DEVICE_OK, port.setBaudrate(9'600));
+    TEST_ASSERT_TRUE(fakeReceive('a'));
+    TEST_ASSERT_EQUAL_STRING("a", port.received.c_str());
+}
+
+static void serial_knows_the_speed_of_the_start()
+{
+    Port port(tx, rx);
+    port.init(9'600);
+    TEST_ASSERT_EQUAL(9'600, port.speedOfSerial());
+}
+
 int main()
 {
     UNITY_BEGIN();
     RUN_TEST(gives_each_character_to_serial);
     RUN_TEST(holds_the_reception_while_it_is_disabled);
     RUN_TEST(the_end_of_a_transmission_leaves_the_reception_on);
+    RUN_TEST(a_new_speed_leaves_the_reception_on);
+    RUN_TEST(serial_knows_the_speed_of_the_start);
     return UNITY_END();
 }

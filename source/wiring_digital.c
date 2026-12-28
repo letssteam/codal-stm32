@@ -16,6 +16,11 @@
   Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
+/**
+ * @file wiring_digital.c
+ * @brief Digital I/O functions: pinMode(), digitalWrite(), digitalRead() and digitalToggle().
+ */
+
 #include "wiring_digital.h"
 
 #include "Arduino.h"
@@ -31,49 +36,61 @@ extern "C" {
 
 extern uint32_t g_anOutputPinConfigured[MAX_NB_PORT];
 
-void pinMode(uint32_t ulPin, uint32_t ulMode)
+/**
+ * @brief Set the mode of a pin.
+ *
+ * If the pin was used for PWM or DAC output (analogWrite()), the output is
+ * stopped first. Any unsupported mode calls Error_Handler().
+ *
+ * @param pinNumber Pin number, Dx or x.
+ * @param pinMode INPUT, INPUT_PULLUP, INPUT_PULLDOWN, INPUT_ANALOG, OUTPUT or OUTPUT_OPEN_DRAIN.
+ */
+void pinMode(uint32_t pinNumber, uint32_t pinMode)
 {
-    PinName p = digitalPinToPinName(ulPin);
+    PinName p = digitalPinToPinName(pinNumber);
 
     if (p != NC) {
         // If the pin that support PWM or DAC output, we need to turn it off
-#if (defined(HAL_DAC_MODULE_ENABLED) && !defined(HAL_DAC_MODULE_ONLY)) || \
+#if !defined(HAL_DAC_MODULE_ONLY) &&                                                                       \
+        (defined(HAL_DAC_MODULE_ENABLED) || (defined(USE_HAL_DAC_MODULE) && (USE_HAL_DAC_MODULE == 1))) || \
     (defined(HAL_TIM_MODULE_ENABLED) && !defined(HAL_TIM_MODULE_ONLY))
         if (is_pin_configured(p, g_anOutputPinConfigured)) {
-    #if defined(HAL_DAC_MODULE_ENABLED) && !defined(HAL_DAC_MODULE_ONLY)
+    #if !defined(HAL_DAC_MODULE_ONLY) && \
+        (defined(HAL_DAC_MODULE_ENABLED) || (defined(USE_HAL_DAC_MODULE) && (USE_HAL_DAC_MODULE == 1)))
             if (pin_in_pinmap(p, PinMap_DAC)) {
                 dac_stop(p);
             }
             else
-    #endif  // HAL_DAC_MODULE_ENABLED && !HAL_DAC_MODULE_ONLY
+    #endif
+            {
     #if defined(HAL_TIM_MODULE_ENABLED) && !defined(HAL_TIM_MODULE_ONLY)
                 if (pin_in_pinmap(p, PinMap_TIM)) {
-                pwm_stop(p);
-            }
+                    pwm_stop(p);
+                }
     #endif  // HAL_TIM_MODULE_ENABLED && !HAL_TIM_MODULE_ONLY
-            {
-                reset_pin_configured(p, g_anOutputPinConfigured);
             }
+            /* Unconditionally reset the pin configuration */
+            reset_pin_configured(p, g_anOutputPinConfigured);
         }
 #endif
-        switch (ulMode) {
+        switch (pinMode) {
             case INPUT: /* INPUT_FLOATING */
-                pin_function(p, STM_PIN_DATA(STM_MODE_INPUT, GPIO_NOPULL, 0));
+                pin_function(p, STM_PIN_DATA(STM_MODE_INPUT, LL_GPIO_PULL_NO, 0));
                 break;
             case INPUT_PULLUP:
-                pin_function(p, STM_PIN_DATA(STM_MODE_INPUT, GPIO_PULLUP, 0));
+                pin_function(p, STM_PIN_DATA(STM_MODE_INPUT, LL_GPIO_PULL_UP, 0));
                 break;
             case INPUT_PULLDOWN:
-                pin_function(p, STM_PIN_DATA(STM_MODE_INPUT, GPIO_PULLDOWN, 0));
+                pin_function(p, STM_PIN_DATA(STM_MODE_INPUT, LL_GPIO_PULL_DOWN, 0));
                 break;
             case INPUT_ANALOG:
-                pin_function(p, STM_PIN_DATA(STM_MODE_ANALOG, GPIO_NOPULL, 0));
+                pin_function(p, STM_PIN_DATA(STM_MODE_ANALOG, LL_GPIO_PULL_NO, 0));
                 break;
             case OUTPUT:
-                pin_function(p, STM_PIN_DATA(STM_MODE_OUTPUT_PP, GPIO_NOPULL, 0));
+                pin_function(p, STM_PIN_DATA(STM_MODE_OUTPUT_PP, LL_GPIO_PULL_NO, 0));
                 break;
             case OUTPUT_OPEN_DRAIN:
-                pin_function(p, STM_PIN_DATA(STM_MODE_OUTPUT_OD, GPIO_NOPULL, 0));
+                pin_function(p, STM_PIN_DATA(STM_MODE_OUTPUT_OD, LL_GPIO_PULL_NO, 0));
                 break;
             default:
                 Error_Handler();
@@ -82,19 +99,39 @@ void pinMode(uint32_t ulPin, uint32_t ulMode)
     }
 }
 
-void digitalWrite(uint32_t ulPin, uint32_t ulVal)
+/**
+ * @brief Write a HIGH or LOW value to a digital pin.
+ *
+ * @param pinNumber Pin number, Dx or x.
+ * @param status HIGH or LOW.
+ */
+void digitalWrite(uint32_t pinNumber, uint32_t status)
 {
-    digitalWriteFast(digitalPinToPinName(ulPin), ulVal);
+    PinName p = digitalPinToPinName(pinNumber);
+    if (p != NC) {
+        digitalWriteFast(p, status);
+    }
 }
 
-int digitalRead(uint32_t ulPin)
+/**
+ * @brief Read the value of a digital pin.
+ *
+ * @param pinNumber Pin number, Dx or x.
+ * @return HIGH or LOW. LOW if the pin is invalid.
+ */
+int digitalRead(uint32_t pinNumber)
 {
-    return digitalReadFast(digitalPinToPinName(ulPin));
+    PinName p = digitalPinToPinName(pinNumber);
+
+    return (p == NC) ? LOW : digitalReadFast(p);
 }
 
-void digitalToggle(uint32_t ulPin)
+void digitalToggle(uint32_t pinNumber)
 {
-    digitalToggleFast(digitalPinToPinName(ulPin));
+    PinName p = digitalPinToPinName(pinNumber);
+    if (p != NC) {
+        digitalToggleFast(p);
+    }
 }
 
 #ifdef __cplusplus

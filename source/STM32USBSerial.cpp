@@ -5,6 +5,7 @@
 
     #include "PinNumber.h"
     #include "usbd_cdc_if.h"
+    #include "usbd_conf.h"
 
     // required for gcc-6 (but not 7!)
     #undef putc
@@ -48,25 +49,29 @@ void STM32USBSerial::receivedCallback()
         int byte = CDC_ReceiveQueue_Dequeue(&ReceiveQueue);
         CDC_resume_receive();
 
-        uint16_t pos = (unsigned int)(instance->rxBuffHead + 1) % instance->rxBuffSize;
-
-        if (pos != instance->rxBuffTail) {
-            instance->rxBuff[instance->rxBuffHead] = (uint8_t)byte;
-            instance->rxBuffHead                   = pos;
-        }
+        // Serial stores the character and wakes the fiber that waits for it.
+        instance->dataReceived(static_cast<char>(byte));
     }
 }
 
 int STM32USBSerial::enableInterrupt(SerialInterruptType t)
 {
     if (t == RxInterrupt) {
-        return DEVICE_OK;
+        USBD_ReleaseInterrupts();
     }
     else if (t == TxInterrupt) {
         while (txBufferedSize() > 0) {
             dataTransmitted();
         }
     }
+
+    return DEVICE_OK;
+}
+
+int STM32USBSerial::disableInterrupt(SerialInterruptType t)
+{
+    // The transmission does not wait for an interrupt here: only the reception has one to hold.
+    if (t == RxInterrupt) USBD_HoldInterrupts();
 
     return DEVICE_OK;
 }

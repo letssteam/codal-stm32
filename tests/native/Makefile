@@ -21,6 +21,7 @@ C_SOURCE_test_lsm6dsl        := drivers/LSM6DSL/LSM6DSL_ACC_GYRO_Driver.c
 C_SOURCE_test_twi            := twi.c
 SOURCES_test_spi             := STM32SPI.cpp
 SOURCES_test_serial          := STM32Serial.cpp
+SOURCES_test_usb_serial      := STM32USBSerial.cpp STM32WebUSB.cpp
 
 # helpers/ comes first: its fakes stand for the headers of the board. char is unsigned on ARM.
 SENSORS      := HTS221 LSM6DSL
@@ -42,6 +43,9 @@ HAL_FLAGS    := -DSTM32WBxx -DSTM32WB55xx -DHAL_I2C_MODULE_ENABLED -DVARIANT_H='
 
 # The serial port is a fake one, which receives when the test wants.
 %/test_serial: INCLUDES := -Itest_serial -DCODAL_STM32_PIN_H $(INCLUDES)
+
+# The same for the ports of the USB.
+%/test_usb_serial: INCLUDES := -Itest_usb_serial -DCODAL_STM32_PIN_H -DUSBCON $(INCLUDES)
 
 SANITIZERS   := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 

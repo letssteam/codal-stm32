@@ -317,6 +317,8 @@ extern "C" {
 /* Exported functions -------------------------------------------------------*/
 void* USBD_static_malloc(uint32_t size);
 void USBD_static_free(void* p);
+void USBD_HoldInterrupts(void);
+void USBD_ReleaseInterrupts(void);
 
     #endif /* USBCON */
 

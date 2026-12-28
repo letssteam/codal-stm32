@@ -1,7 +1,7 @@
 # This file help to add generic board entry.
 # upload.maximum_size and product_line have to be verified
 # and changed if needed.
-# See: https://github.com/stm32duino/Arduino_Core_STM32/wiki/Add-a-new-variant-%28board%29
+# See: https://stm32duino.github.io/development/Add-a-new-variant/
 
 # Generic G431R6Ix
 GenG4.menu.pnum.GENERIC_G431R6IX=Generic G431R6Ix
@@ -64,6 +64,7 @@ GenG4.menu.pnum.GENERIC_G431RBTXZ.upload.maximum_data_size=32768
 GenG4.menu.pnum.GENERIC_G431RBTXZ.build.board=GENERIC_G431RBTXZ
 GenG4.menu.pnum.GENERIC_G431RBTXZ.build.product_line=STM32G431xx
 GenG4.menu.pnum.GENERIC_G431RBTXZ.build.variant=STM32G4xx/G431R(6-8)(I-T)_G431RB(I-T)x(Z)_G441RB(I-T)
+GenG4.menu.pnum.GENERIC_G431RBTXZ.debug.svd_file={runtime.tools.STM32_SVD.path}/svd/STM32G4xx/STM32G431.svd
 
 # Generic G441RBIx
 GenG4.menu.pnum.GENERIC_G441RBIX=Generic G441RBIx

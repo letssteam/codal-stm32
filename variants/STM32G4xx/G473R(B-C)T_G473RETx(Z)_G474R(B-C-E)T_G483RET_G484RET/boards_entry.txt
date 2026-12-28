@@ -1,7 +1,7 @@
 # This file help to add generic board entry.
 # upload.maximum_size and product_line have to be verified
 # and changed if needed.
-# See: https://github.com/stm32duino/Arduino_Core_STM32/wiki/Add-a-new-variant-%28board%29
+# See: https://stm32duino.github.io/development/Add-a-new-variant/
 
 # Generic G473RBTx
 GenG4.menu.pnum.GENERIC_G473RBTX=Generic G473RBTx
@@ -37,6 +37,7 @@ GenG4.menu.pnum.GENERIC_G473RETXZ.upload.maximum_data_size=131072
 GenG4.menu.pnum.GENERIC_G473RETXZ.build.board=GENERIC_G473RETXZ
 GenG4.menu.pnum.GENERIC_G473RETXZ.build.product_line=STM32G473xx
 GenG4.menu.pnum.GENERIC_G473RETXZ.build.variant=STM32G4xx/G473R(B-C)T_G473RETx(Z)_G474R(B-C-E)T_G483RET_G484RET
+GenG4.menu.pnum.GENERIC_G473RETXZ.debug.svd_file={runtime.tools.STM32_SVD.path}/svd/STM32G4xx/STM32G473.svd
 
 # Generic G474RBTx
 GenG4.menu.pnum.GENERIC_G474RBTX=Generic G474RBTx

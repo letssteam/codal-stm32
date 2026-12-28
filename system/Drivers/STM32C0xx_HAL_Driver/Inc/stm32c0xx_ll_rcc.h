@@ -181,10 +181,12 @@ typedef struct
 /** @defgroup RCC_LL_EC_LSEDRIVE  LSE oscillator drive capability
   * @{
   */
-#define LL_RCC_LSEDRIVE_LOW                0x00000000U             /*!< Xtal mode lower driving capability */
-#define LL_RCC_LSEDRIVE_MEDIUMLOW          RCC_CSR1_LSEDRV_0       /*!< Xtal mode medium low driving capability */
-#define LL_RCC_LSEDRIVE_MEDIUMHIGH         RCC_CSR1_LSEDRV_1       /*!< Xtal mode medium high driving capability */
-#define LL_RCC_LSEDRIVE_HIGH               RCC_CSR1_LSEDRV         /*!< Xtal mode higher driving capability */
+#define LL_RCC_LSEDRIVE_MEDIUMHIGH         0x00000000U       /*!< Xtal mode medium high driving capability */
+#define LL_RCC_LSEDRIVE_HIGH               RCC_CSR1_LSEDRV   /*!< Xtal mode higher driving capability */
+
+/*  Aliases */
+#define LL_RCC_LSEDRIVE_LOW                LL_RCC_LSEDRIVE_MEDIUMHIGH
+#define LL_RCC_LSEDRIVE_MEDIUMLOW          LL_RCC_LSEDRIVE_MEDIUMHIGH
 /**
   * @}
   */
@@ -495,6 +497,26 @@ typedef struct
   * @}
   */
 #endif /* USB_DRD_FS */
+
+#if defined(FDCAN1)
+/** @defgroup RCC_LL_EC_FDCAN1_CLKSOURCE  Peripheral FDCAN1 clock source selection
+  * @{
+  */
+#define LL_RCC_FDCAN1_CLKSOURCE_PCLK1         0x00000000U            /*!< PCLK1 clock used as FDCAN1 clock source */
+#define LL_RCC_FDCAN1_CLKSOURCE_HSIKER        RCC_CCIPR_FDCAN1SEL_0  /*!< HSIKER clock used as FDCAN1 clock source */
+#define LL_RCC_FDCAN1_CLKSOURCE_HSE           RCC_CCIPR_FDCAN1SEL_1  /*!< HSE clock used as FDCAN1 clock source */
+/** @defgroup RCC_LL_EC_FDCAN1  Peripheral FDCAN1 get clock source
+  * @{
+  */
+#define LL_RCC_FDCAN1_CLKSOURCE               RCC_CCIPR_FDCAN1SEL /*!< FDCAN1 Clock source selection */
+/**
+  * @}
+  */
+
+/**
+  * @}
+  */
+#endif /* FDCAN1 */
 /**
   * @}
   */
@@ -936,8 +958,6 @@ __STATIC_INLINE void LL_RCC_LSE_DisableBypass(void)
   * @note The oscillator is in Xtal mode when it is not in bypass mode.
   * @rmtoll CSR1         LSEDRV        LL_RCC_LSE_SetDriveCapability
   * @param  LSEDrive This parameter can be one of the following values:
-  *         @arg @ref LL_RCC_LSEDRIVE_LOW
-  *         @arg @ref LL_RCC_LSEDRIVE_MEDIUMLOW
   *         @arg @ref LL_RCC_LSEDRIVE_MEDIUMHIGH
   *         @arg @ref LL_RCC_LSEDRIVE_HIGH
   * @retval None
@@ -951,8 +971,6 @@ __STATIC_INLINE void LL_RCC_LSE_SetDriveCapability(uint32_t LSEDrive)
   * @brief  Get LSE oscillator drive capability
   * @rmtoll CSR1         LSEDRV        LL_RCC_LSE_GetDriveCapability
   * @retval Returned value can be one of the following values:
-  *         @arg @ref LL_RCC_LSEDRIVE_LOW
-  *         @arg @ref LL_RCC_LSEDRIVE_MEDIUMLOW
   *         @arg @ref LL_RCC_LSEDRIVE_MEDIUMHIGH
   *         @arg @ref LL_RCC_LSEDRIVE_HIGH
   */
@@ -1468,6 +1486,22 @@ __STATIC_INLINE void LL_RCC_SetUSBClockSource(uint32_t USBxSource)
 }
 #endif /* USB_DRD_FS */
 
+#if defined(FDCAN1)
+/**
+  * @brief  Configure FDCANx clock source
+  * @rmtoll CCIPR        FDCAN1SEL       LL_RCC_SetFDCANClockSource
+  * @param  FDCANxSource This parameter can be one of the following values:
+  *         @arg @ref LL_RCC_FDCAN1_CLKSOURCE_PCLK1
+  *         @arg @ref LL_RCC_FDCAN1_CLKSOURCE_HSE
+  *         @arg @ref LL_RCC_FDCAN1_CLKSOURCE_HSIKER
+  * @retval None
+  */
+__STATIC_INLINE void LL_RCC_SetFDCANClockSource(uint32_t FDCANxSource)
+{
+  MODIFY_REG(RCC->CCIPR, RCC_CCIPR_FDCAN1SEL, FDCANxSource);
+}
+#endif /* FDCAN1 */
+
 /**
   * @brief  Get USARTx clock source
   * @rmtoll CCIPR        USART1SEL     LL_RCC_GetUSARTClockSource
@@ -1543,6 +1577,22 @@ __STATIC_INLINE uint32_t LL_RCC_GetUSBClockSource(uint32_t USBx)
 }
 #endif /* USB_DRD_FS */
 
+#if defined(FDCAN1)
+/**
+  * @brief  Get FDCANx clock source
+  * @rmtoll CCIPR        FDCAN        LL_RCC_GetFDCANClockSource
+  * @param  FDCANx This parameter can be one of the following values:
+  *         @arg @ref LL_RCC_FDCAN1_CLKSOURCE
+  * @retval Returned value can be one of the following values:
+  *         @arg @ref LL_RCC_FDCAN1_CLKSOURCE_PCLK1
+  *         @arg @ref LL_RCC_FDCAN1_CLKSOURCE_HSE
+  *         @arg @ref LL_RCC_FDCAN1_CLKSOURCE_HSIKER
+  */
+__STATIC_INLINE uint32_t LL_RCC_GetFDCANClockSource(uint32_t FDCANx)
+{
+  return (uint32_t)(READ_BIT(RCC->CCIPR, FDCANx));
+}
+#endif /* FDCAN1 */
 /**
   * @}
   */
@@ -2055,6 +2105,9 @@ uint32_t    LL_RCC_GetRTCClockFreq(void);
 #if defined(USB_DRD_FS)
 uint32_t    LL_RCC_GetUSBClockFreq(uint32_t USBxSource);
 #endif /* USB_DRD_FS */
+#if defined(FDCAN1)
+uint32_t    LL_RCC_GetFDCANClockFreq(uint32_t FDCANxSource);
+#endif /* FDCAN1 */
 /**
   * @}
   */

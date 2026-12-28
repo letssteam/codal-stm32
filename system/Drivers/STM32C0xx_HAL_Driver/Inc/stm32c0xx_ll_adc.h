@@ -268,7 +268,7 @@ extern "C" {
 
 /* ADC internal channels related definitions */
 /* Internal voltage reference VrefInt */
-#define VREFINT_CAL_ADDR                   ((uint16_t*) (0x1FFF756AUL)) /* Internal voltage reference, address of
+#define VREFINT_CAL_ADDR                   ((const uint16_t*) (0x1FFF756AUL)) /* Internal voltage reference, address of
                                            parameter VREFINT_CAL: VrefInt ADC raw data acquired at temperature 30 DegC
                                            (tolerance: +-5 DegC), Vref+ = 3.0 V (tolerance: +-10 mV). */
 #define VREFINT_CAL_VREF                   ( 3000UL)                    /* Analog voltage reference (Vref+)
@@ -282,7 +282,7 @@ extern "C" {
          by TEMPSENSOR_CAL1_ADDR
          (with taking into account conversion from digital value resolution 12 bit, analog voltage reference ratio
          between calibration and application environments) */
-#define TEMPSENSOR_CAL1_ADDR               ((uint16_t*) (0x1FFF7568UL)) /* Internal temperature sensor, address of
+#define TEMPSENSOR_CAL1_ADDR               ((const uint16_t*) (0x1FFF7568UL)) /* Internal temperature sensor, address of
                                            parameter TS_CAL1: On STM32C0, temperature sensor ADC raw data acquired at
                                            temperature  30 DegC (tolerance: +-5 DegC), Vref+ = 3.0 V
                                            (tolerance: +-10 mV). */
@@ -790,6 +790,11 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
                                           | ADC_REG_TRIG_EXT_EDGE_DEFAULT) /*!< ADC group regular conversion trigger
                                          from external peripheral: TIM3 TRGO.
                                          Trigger edge set to rising edge (default setting). */
+#if defined(TIM15)
+#define LL_ADC_REG_TRIG_EXT_TIM15_TRGO   (ADC_CFGR1_EXTSEL_2 | ADC_REG_TRIG_EXT_EDGE_DEFAULT)   /*!< ADC group regular
+                                          conversion trigger from external peripheral: TIM15 TRGO.
+                                          Trigger edge set to rising edge (default setting). */
+#endif /* TIM15 */
 #define LL_ADC_REG_TRIG_EXT_EXTI_LINE11  (ADC_CFGR1_EXTSEL_2 | ADC_CFGR1_EXTSEL_1 \
                                           | ADC_CFGR1_EXTSEL_0 | ADC_REG_TRIG_EXT_EDGE_DEFAULT) /*!< ADC group regular
                                          conversion trigger from external peripheral: external interrupt line 11.
@@ -1290,33 +1295,33 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         number is returned, either defined with number
   *         or with bitfield (only one bit must be set).
   * @param  __CHANNEL__ This parameter can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -1324,7 +1329,7 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval Value between Min_Data=0 and Max_Data=18
   */
 #define __LL_ADC_CHANNEL_TO_DECIMAL_NB(__CHANNEL__)                                                         \
@@ -1366,33 +1371,33 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *           will return a data equivalent to "LL_ADC_CHANNEL_4".
   * @param  __DECIMAL_NB__ Value between Min_Data=0 and Max_Data=18
   * @retval Returned value can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -1400,7 +1405,7 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   */
 #define __LL_ADC_DECIMAL_NB_TO_CHANNEL(__DECIMAL_NB__)                         \
   (((__DECIMAL_NB__) << ADC_CHANNEL_ID_NUMBER_BITOFFSET_POS) |                 \
@@ -1424,33 +1429,33 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         number in ADC registers. The differentiation is made only with
   *         parameters definitions of driver.
   * @param  __CHANNEL__ This parameter can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -1458,7 +1463,7 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval Value "0" if the channel corresponds to a parameter definition of a ADC external channel
   *         (channel connected to a GPIO pin).
   *         Value "1" if the channel corresponds to a parameter definition of a ADC internal channel.
@@ -1480,33 +1485,33 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         or a value from functions where a channel number is returned
   *         from ADC registers.
   * @param  __CHANNEL__ This parameter can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -1514,7 +1519,7 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval Returned value can be one of the following values:
   *         @arg @ref LL_ADC_CHANNEL_0
   *         @arg @ref LL_ADC_CHANNEL_1
@@ -1581,33 +1586,33 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *             ADC1, LL_ADC_AWD1,
   *             __LL_ADC_ANALOGWD_CHANNEL_GROUP(LL_ADC_CHANNEL4, LL_ADC_GROUP_REGULAR))
   * @param  __CHANNEL__ This parameter can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -1615,7 +1620,7 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @param  __GROUP__ This parameter can be one of the following values:
   *         @arg @ref LL_ADC_GROUP_REGULAR
   * @retval Returned value can be one of the following values:
@@ -1648,7 +1653,7 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         @arg @ref LL_ADC_AWD_CH_TEMPSENSOR_REG
   *         @arg @ref LL_ADC_AWD_CH_VDDA_REG
   *         @arg @ref LL_ADC_AWD_CH_VSSA_REG
-  *         (1) On STM32C0, parameter not available on all devices: only on STM32C031xx.
+  *         (1) On STM32C0, parameter not available on STM32C011xx.
   */
 #define __LL_ADC_ANALOGWD_CHANNEL_GROUP(__CHANNEL__, __GROUP__)                                           \
   (((__CHANNEL__) & ADC_CHANNEL_ID_MASK) | ADC_CFGR1_AWD1EN | ADC_CFGR1_AWD1SGL)
@@ -1955,7 +1960,7 @@ and auto power-off combined. See description with function @ref LL_ADC_SetLowPow
   *         @arg @ref LL_ADC_DMA_REG_REGULAR_DATA
   * @retval ADC register address
   */
-__STATIC_INLINE uint32_t LL_ADC_DMA_GetRegAddr(ADC_TypeDef *ADCx, uint32_t Register)
+__STATIC_INLINE uint32_t LL_ADC_DMA_GetRegAddr(const ADC_TypeDef *ADCx, uint32_t Register)
 {
   /* Prevent unused argument(s) compilation warning */
   (void)(Register);
@@ -2033,7 +2038,7 @@ __STATIC_INLINE void LL_ADC_SetCommonClock(ADC_Common_TypeDef *ADCxy_COMMON, uin
   *             is set to clock source asynchronous.
   *             (refer to function @ref LL_ADC_SetClock() ).
   */
-__STATIC_INLINE uint32_t LL_ADC_GetCommonClock(ADC_Common_TypeDef *ADCxy_COMMON)
+__STATIC_INLINE uint32_t LL_ADC_GetCommonClock(const ADC_Common_TypeDef *ADCxy_COMMON)
 {
   return (uint32_t)(READ_BIT(ADCxy_COMMON->CCR, ADC_CCR_PRESC));
 }
@@ -2164,7 +2169,7 @@ __STATIC_INLINE void LL_ADC_SetCommonPathInternalChRem(ADC_Common_TypeDef *ADCxy
   *         @arg @ref LL_ADC_PATH_INTERNAL_VREFINT
   *         @arg @ref LL_ADC_PATH_INTERNAL_TEMPSENSOR
   */
-__STATIC_INLINE uint32_t LL_ADC_GetCommonPathInternalCh(ADC_Common_TypeDef *ADCxy_COMMON)
+__STATIC_INLINE uint32_t LL_ADC_GetCommonPathInternalCh(const ADC_Common_TypeDef *ADCxy_COMMON)
 {
   return (uint32_t)(READ_BIT(ADCxy_COMMON->CCR, ADC_CCR_VREFEN | ADC_CCR_TSEN));
 }
@@ -2224,7 +2229,7 @@ __STATIC_INLINE void LL_ADC_SetClock(ADC_TypeDef *ADCx, uint32_t ClockSource)
   *             cycle).
   *             Refer to reference manual.
   */
-__STATIC_INLINE uint32_t LL_ADC_GetClock(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetClock(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR2, ADC_CFGR2_CKMODE));
 }
@@ -2260,7 +2265,7 @@ __STATIC_INLINE void LL_ADC_SetCalibrationFactor(ADC_TypeDef *ADCx, uint32_t Cal
   * @param  ADCx ADC instance
   * @retval Value between Min_Data=0x00 and Max_Data=0x7F
   */
-__STATIC_INLINE uint32_t LL_ADC_GetCalibrationFactor(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetCalibrationFactor(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CALFACT, ADC_CALFACT_CALFACT));
 }
@@ -2298,7 +2303,7 @@ __STATIC_INLINE void LL_ADC_SetResolution(ADC_TypeDef *ADCx, uint32_t Resolution
   *         @arg @ref LL_ADC_RESOLUTION_8B
   *         @arg @ref LL_ADC_RESOLUTION_6B
   */
-__STATIC_INLINE uint32_t LL_ADC_GetResolution(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetResolution(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_RES));
 }
@@ -2332,7 +2337,7 @@ __STATIC_INLINE void LL_ADC_SetDataAlignment(ADC_TypeDef *ADCx, uint32_t DataAli
   *         @arg @ref LL_ADC_DATA_ALIGN_RIGHT
   *         @arg @ref LL_ADC_DATA_ALIGN_LEFT
   */
-__STATIC_INLINE uint32_t LL_ADC_GetDataAlignment(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetDataAlignment(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_ALIGN));
 }
@@ -2442,7 +2447,7 @@ __STATIC_INLINE void LL_ADC_SetLowPowerMode(ADC_TypeDef *ADCx, uint32_t LowPower
   *         @arg @ref LL_ADC_LP_AUTOPOWEROFF
   *         @arg @ref LL_ADC_LP_AUTOWAIT_AUTOPOWEROFF
   */
-__STATIC_INLINE uint32_t LL_ADC_GetLowPowerMode(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetLowPowerMode(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, (ADC_CFGR1_WAIT | ADC_CFGR1_AUTOFF)));
 }
@@ -2485,7 +2490,7 @@ __STATIC_INLINE void LL_ADC_SetTriggerFrequencyMode(ADC_TypeDef *ADCx, uint32_t 
   *         @arg @ref LL_ADC_TRIGGER_FREQ_HIGH
   *         @arg @ref LL_ADC_TRIGGER_FREQ_LOW
   */
-__STATIC_INLINE uint32_t LL_ADC_GetTriggerFrequencyMode(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetTriggerFrequencyMode(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR2, ADC_CFGR2_LFTRIG));
 }
@@ -2567,7 +2572,7 @@ __STATIC_INLINE void LL_ADC_SetSamplingTimeCommonChannels(ADC_TypeDef *ADCx, uin
   *         @arg @ref LL_ADC_SAMPLINGTIME_79CYCLES_5
   *         @arg @ref LL_ADC_SAMPLINGTIME_160CYCLES_5
   */
-__STATIC_INLINE uint32_t LL_ADC_GetSamplingTimeCommonChannels(ADC_TypeDef *ADCx, uint32_t SamplingTimeY)
+__STATIC_INLINE uint32_t LL_ADC_GetSamplingTimeCommonChannels(const ADC_TypeDef *ADCx, uint32_t SamplingTimeY)
 {
   return (uint32_t)((READ_BIT(ADCx->SMPR, ADC_SMPR_SMP1 << (SamplingTimeY & ADC_SAMPLING_TIME_SMP_SHIFT_MASK)))
                     >> (SamplingTimeY & ADC_SAMPLING_TIME_SMP_SHIFT_MASK));
@@ -2642,7 +2647,7 @@ __STATIC_INLINE void LL_ADC_REG_SetTriggerSource(ADC_TypeDef *ADCx, uint32_t Tri
   *         @arg @ref LL_ADC_REG_TRIG_EXT_EXTI_LINE11
   *         (1) ADC external trigger available on STM32C071xx device only.
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetTriggerSource(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetTriggerSource(const ADC_TypeDef *ADCx)
 {
   __IO uint32_t TriggerSource = READ_BIT(ADCx->CFGR1, ADC_CFGR1_EXTSEL | ADC_CFGR1_EXTEN);
 
@@ -2669,7 +2674,7 @@ __STATIC_INLINE uint32_t LL_ADC_REG_GetTriggerSource(ADC_TypeDef *ADCx)
   * @retval Value "0" if trigger source external trigger
   *         Value "1" if trigger source SW start.
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_IsTriggerSourceSWStart(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_IsTriggerSourceSWStart(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->CFGR1, ADC_CFGR1_EXTEN) == (LL_ADC_REG_TRIG_SOFTWARE & ADC_CFGR1_EXTEN)) ? 1UL : 0UL);
 }
@@ -2704,7 +2709,7 @@ __STATIC_INLINE void LL_ADC_REG_SetTriggerEdge(ADC_TypeDef *ADCx, uint32_t Exter
   *         @arg @ref LL_ADC_REG_TRIG_EXT_FALLING
   *         @arg @ref LL_ADC_REG_TRIG_EXT_RISINGFALLING
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetTriggerEdge(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetTriggerEdge(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_EXTEN));
 }
@@ -2767,7 +2772,7 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerConfigurable(ADC_TypeDef *ADCx, uint
   *         @arg @ref LL_ADC_REG_SEQ_FIXED
   *         @arg @ref LL_ADC_REG_SEQ_CONFIGURABLE
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerConfigurable(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerConfigurable(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_CHSELRMOD));
 }
@@ -2898,7 +2903,7 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerLength(ADC_TypeDef *ADCx, uint32_t S
   *         @arg @ref LL_ADC_REG_SEQ_SCAN_ENABLE_7RANKS
   *         @arg @ref LL_ADC_REG_SEQ_SCAN_ENABLE_8RANKS
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerLength(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerLength(const ADC_TypeDef *ADCx)
 {
   __IO uint32_t ChannelsRanks = READ_BIT(ADCx->CHSELR, ADC_CHSELR_SQ_ALL);
   uint32_t SequencerLength = LL_ADC_REG_SEQ_SCAN_ENABLE_8RANKS;
@@ -2960,7 +2965,7 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerScanDirection(ADC_TypeDef *ADCx, uin
   *         @arg @ref LL_ADC_REG_SEQ_SCAN_DIR_FORWARD
   *         @arg @ref LL_ADC_REG_SEQ_SCAN_DIR_BACKWARD
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerScanDirection(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerScanDirection(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_SCANDIR));
 }
@@ -2996,7 +3001,7 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerDiscont(ADC_TypeDef *ADCx, uint32_t 
   *         @arg @ref LL_ADC_REG_SEQ_DISCONT_DISABLE
   *         @arg @ref LL_ADC_REG_SEQ_DISCONT_1RANK
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerDiscont(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerDiscont(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_DISCEN));
 }
@@ -3048,33 +3053,33 @@ __STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerDiscont(ADC_TypeDef *ADCx)
   *         @arg @ref LL_ADC_REG_RANK_7
   *         @arg @ref LL_ADC_REG_RANK_8
   * @param  Channel This parameter can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3082,7 +3087,7 @@ __STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerDiscont(ADC_TypeDef *ADCx)
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval None
   */
 __STATIC_INLINE void LL_ADC_REG_SetSequencerRanks(ADC_TypeDef *ADCx, uint32_t Rank, uint32_t Channel)
@@ -3136,33 +3141,33 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerRanks(ADC_TypeDef *ADCx, uint32_t Ra
   *         @arg @ref LL_ADC_REG_RANK_7
   *         @arg @ref LL_ADC_REG_RANK_8
   * @retval Returned value can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3170,9 +3175,9 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerRanks(ADC_TypeDef *ADCx, uint32_t Ra
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerRanks(ADC_TypeDef *ADCx, uint32_t Rank)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerRanks(const ADC_TypeDef *ADCx, uint32_t Rank)
 {
   return (uint32_t)((READ_BIT(ADCx->CHSELR,
                               ADC_CHSELR_SQ1 << (Rank & ADC_REG_RANK_ID_SQRX_MASK))
@@ -3238,33 +3243,33 @@ __STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerRanks(ADC_TypeDef *ADCx, uint32_
   *         CHSELR   CHSEL18        LL_ADC_REG_SetSequencerChannels
   * @param  ADCx ADC instance
   * @param  Channel This parameter can be a combination of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3272,7 +3277,7 @@ __STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerRanks(ADC_TypeDef *ADCx, uint32_
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval None
   */
 __STATIC_INLINE void LL_ADC_REG_SetSequencerChannels(ADC_TypeDef *ADCx, uint32_t Channel)
@@ -3339,33 +3344,33 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerChannels(ADC_TypeDef *ADCx, uint32_t
   *         CHSELR   CHSEL18        LL_ADC_REG_SetSequencerChAdd
   * @param  ADCx ADC instance
   * @param  Channel This parameter can be a combination of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3373,7 +3378,7 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerChannels(ADC_TypeDef *ADCx, uint32_t
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval None
   */
 __STATIC_INLINE void LL_ADC_REG_SetSequencerChAdd(ADC_TypeDef *ADCx, uint32_t Channel)
@@ -3440,33 +3445,33 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerChAdd(ADC_TypeDef *ADCx, uint32_t Ch
   *         CHSELR   CHSEL18        LL_ADC_REG_SetSequencerChRem
   * @param  ADCx ADC instance
   * @param  Channel This parameter can be a combination of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3474,7 +3479,7 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerChAdd(ADC_TypeDef *ADCx, uint32_t Ch
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval None
   */
 __STATIC_INLINE void LL_ADC_REG_SetSequencerChRem(ADC_TypeDef *ADCx, uint32_t Channel)
@@ -3531,33 +3536,33 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerChRem(ADC_TypeDef *ADCx, uint32_t Ch
   *         CHSELR   CHSEL18        LL_ADC_REG_GetSequencerChannels
   * @param  ADCx ADC instance
   * @retval Returned value can be a combination of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3565,9 +3570,9 @@ __STATIC_INLINE void LL_ADC_REG_SetSequencerChRem(ADC_TypeDef *ADCx, uint32_t Ch
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerChannels(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetSequencerChannels(const ADC_TypeDef *ADCx)
 {
   uint32_t ChannelsBitfield = (uint32_t)READ_BIT(ADCx->CHSELR, ADC_CHSELR_CHSEL);
 
@@ -3632,7 +3637,7 @@ __STATIC_INLINE void LL_ADC_REG_SetContinuousMode(ADC_TypeDef *ADCx, uint32_t Co
   *         @arg @ref LL_ADC_REG_CONV_SINGLE
   *         @arg @ref LL_ADC_REG_CONV_CONTINUOUS
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetContinuousMode(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetContinuousMode(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_CONT));
 }
@@ -3702,7 +3707,7 @@ __STATIC_INLINE void LL_ADC_REG_SetDMATransfer(ADC_TypeDef *ADCx, uint32_t DMATr
   *         @arg @ref LL_ADC_REG_DMA_TRANSFER_LIMITED
   *         @arg @ref LL_ADC_REG_DMA_TRANSFER_UNLIMITED
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetDMATransfer(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetDMATransfer(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_DMAEN | ADC_CFGR1_DMACFG));
 }
@@ -3740,7 +3745,7 @@ __STATIC_INLINE void LL_ADC_REG_SetOverrun(ADC_TypeDef *ADCx, uint32_t Overrun)
   *         @arg @ref LL_ADC_REG_OVR_DATA_PRESERVED
   *         @arg @ref LL_ADC_REG_OVR_DATA_OVERWRITTEN
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_GetOverrun(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_GetOverrun(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR1, ADC_CFGR1_OVRMOD));
 }
@@ -3797,33 +3802,33 @@ __STATIC_INLINE uint32_t LL_ADC_REG_GetOverrun(ADC_TypeDef *ADCx)
   *         SMPR     SMPSEL18       LL_ADC_SetChannelSamplingTime
   * @param  ADCx ADC instance
   * @param  Channel This parameter can be a combination of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3831,7 +3836,7 @@ __STATIC_INLINE uint32_t LL_ADC_REG_GetOverrun(ADC_TypeDef *ADCx)
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @param  SamplingTimeY This parameter can be one of the following values:
   *         @arg @ref LL_ADC_SAMPLINGTIME_COMMON_1
   *         @arg @ref LL_ADC_SAMPLINGTIME_COMMON_2
@@ -3876,33 +3881,33 @@ __STATIC_INLINE void LL_ADC_SetChannelSamplingTime(ADC_TypeDef *ADCx, uint32_t C
   *         SMPR     SMPSEL18       LL_ADC_GetChannelSamplingTime
   * @param  ADCx ADC instance
   * @param  Channel This parameter can be one of the following values:
-  *         @arg @ref ADC_CHANNEL_0
-  *         @arg @ref ADC_CHANNEL_1
-  *         @arg @ref ADC_CHANNEL_2
-  *         @arg @ref ADC_CHANNEL_3
-  *         @arg @ref ADC_CHANNEL_4
-  *         @arg @ref ADC_CHANNEL_5
-  *         @arg @ref ADC_CHANNEL_6
-  *         @arg @ref ADC_CHANNEL_7
-  *         @arg @ref ADC_CHANNEL_8           (1)
-  *         @arg @ref ADC_CHANNEL_9           (1)
-  *         @arg @ref ADC_CHANNEL_10
-  *         @arg @ref ADC_CHANNEL_11
-  *         @arg @ref ADC_CHANNEL_12
-  *         @arg @ref ADC_CHANNEL_13
-  *         @arg @ref ADC_CHANNEL_14
-  *         @arg @ref ADC_CHANNEL_15          (1)
-  *         @arg @ref ADC_CHANNEL_16          (1)
-  *         @arg @ref ADC_CHANNEL_17          (3)
-  *         @arg @ref ADC_CHANNEL_18          (3)
-  *         @arg @ref ADC_CHANNEL_19          (3)
-  *         @arg @ref ADC_CHANNEL_20          (3)
-  *         @arg @ref ADC_CHANNEL_21          (3)
-  *         @arg @ref ADC_CHANNEL_22          (3)
-  *         @arg @ref ADC_CHANNEL_VREFINT     (2)
-  *         @arg @ref ADC_CHANNEL_TEMPSENSOR  (2)
-  *         @arg @ref ADC_CHANNEL_VDDA        (2)
-  *         @arg @ref ADC_CHANNEL_VSSA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_0
+  *         @arg @ref LL_ADC_CHANNEL_1
+  *         @arg @ref LL_ADC_CHANNEL_2
+  *         @arg @ref LL_ADC_CHANNEL_3
+  *         @arg @ref LL_ADC_CHANNEL_4
+  *         @arg @ref LL_ADC_CHANNEL_5
+  *         @arg @ref LL_ADC_CHANNEL_6
+  *         @arg @ref LL_ADC_CHANNEL_7
+  *         @arg @ref LL_ADC_CHANNEL_8           (1)
+  *         @arg @ref LL_ADC_CHANNEL_9           (1)
+  *         @arg @ref LL_ADC_CHANNEL_10
+  *         @arg @ref LL_ADC_CHANNEL_11
+  *         @arg @ref LL_ADC_CHANNEL_12
+  *         @arg @ref LL_ADC_CHANNEL_13
+  *         @arg @ref LL_ADC_CHANNEL_14
+  *         @arg @ref LL_ADC_CHANNEL_15          (1)
+  *         @arg @ref LL_ADC_CHANNEL_16          (1)
+  *         @arg @ref LL_ADC_CHANNEL_17          (3)
+  *         @arg @ref LL_ADC_CHANNEL_18          (3)
+  *         @arg @ref LL_ADC_CHANNEL_19          (3)
+  *         @arg @ref LL_ADC_CHANNEL_20          (3)
+  *         @arg @ref LL_ADC_CHANNEL_21          (3)
+  *         @arg @ref LL_ADC_CHANNEL_22          (3)
+  *         @arg @ref LL_ADC_CHANNEL_VREFINT     (2)
+  *         @arg @ref LL_ADC_CHANNEL_TEMPSENSOR  (2)
+  *         @arg @ref LL_ADC_CHANNEL_VDDA        (2)
+  *         @arg @ref LL_ADC_CHANNEL_VSSA        (2)
   *
   *         (1) On STM32C0, parameter can be set in ADC group sequencer
   *             only if sequencer is set in mode "not fully configurable",
@@ -3910,12 +3915,12 @@ __STATIC_INLINE void LL_ADC_SetChannelSamplingTime(ADC_TypeDef *ADCx, uint32_t C
   *         (2) For ADC channel read back from ADC register,
   *             comparison with internal channel parameter to be done
   *             using helper macro @ref __LL_ADC_CHANNEL_INTERNAL_TO_EXTERNAL().
-  *         (3) ADC channels available on STM32C031xx device only.
+  *         (3) ADC channels not available on STM32C011xx device.
   * @retval Returned value can be one of the following values:
   *         @arg @ref LL_ADC_SAMPLINGTIME_COMMON_1
   *         @arg @ref LL_ADC_SAMPLINGTIME_COMMON_2
   */
-__STATIC_INLINE uint32_t LL_ADC_GetChannelSamplingTime(ADC_TypeDef *ADCx, uint32_t Channel)
+__STATIC_INLINE uint32_t LL_ADC_GetChannelSamplingTime(const ADC_TypeDef *ADCx, uint32_t Channel)
 {
   __IO uint32_t smpr = READ_REG(ADCx->SMPR);
 
@@ -3924,7 +3929,7 @@ __STATIC_INLINE uint32_t LL_ADC_GetChannelSamplingTime(ADC_TypeDef *ADCx, uint32
   uint32_t smp_channel_posbit0 = ((smpr & ADC_SAMPLING_TIME_CH_MASK)
                                   >> ((((Channel & ADC_CHANNEL_ID_NUMBER_MASK) >> ADC_CHANNEL_ID_NUMBER_BITOFFSET_POS)
                                        + ADC_SMPR_SMPSEL0_BITOFFSET_POS)
-                                      & 0x1FUL));
+                                      & 0x1FUL)) & 0x01UL;
 
   /* Select sampling time bitfield depending on sampling time bit value 0 or 1.  */
   return ((~(smp_channel_posbit0) * LL_ADC_SAMPLINGTIME_COMMON_1)
@@ -3998,7 +4003,7 @@ __STATIC_INLINE uint32_t LL_ADC_GetChannelSamplingTime(ADC_TypeDef *ADCx, uint32
   *         @arg @ref LL_ADC_AWD_CH_TEMPSENSOR_REG
   *         @arg @ref LL_ADC_AWD_CH_VDDA_REG
   *         @arg @ref LL_ADC_AWD_CH_VSSA_REG
-  *         (1) On STM32C0, parameter not available on all devices: only on STM32C031xx.
+  *         (1) On STM32C0, parameter not available on STM32C011xx.
   * @retval None
   */
 __STATIC_INLINE void LL_ADC_SetAnalogWDMonitChannels(ADC_TypeDef *ADCx, uint32_t AWDy, uint32_t AWDChannelGroup)
@@ -4007,7 +4012,7 @@ __STATIC_INLINE void LL_ADC_SetAnalogWDMonitChannels(ADC_TypeDef *ADCx, uint32_t
   /* in register and register position depending on parameter "AWDy".         */
   /* Parameters "AWDChannelGroup" and "AWDy" are used with masks because      */
   /* containing other bits reserved for other purpose.                        */
-  register __IO uint32_t *preg;
+  __IO uint32_t *preg;
 
   if (AWDy == LL_ADC_AWD1)
   {
@@ -4109,15 +4114,15 @@ __STATIC_INLINE void LL_ADC_SetAnalogWDMonitChannels(ADC_TypeDef *ADCx, uint32_t
   *         @arg @ref LL_ADC_AWD_CH_TEMPSENSOR_REG
   *         @arg @ref LL_ADC_AWD_CH_VDDA_REG
   *         @arg @ref LL_ADC_AWD_CH_VSSA_REG
-  *         (1) On STM32C0, parameter not available on all devices: only on STM32C031xx.
-  */__STATIC_INLINE uint32_t LL_ADC_GetAnalogWDMonitChannels(ADC_TypeDef *ADCx, uint32_t AWDy)
+  *         (1) On STM32C0, parameter not available on STM32C011xx.
+  */__STATIC_INLINE uint32_t LL_ADC_GetAnalogWDMonitChannels(const ADC_TypeDef *ADCx, uint32_t AWDy)
 {
-  register __IO uint32_t *preg = __ADC_PTR_REG_OFFSET(ADCx->CFGR1,
+  __IO uint32_t *preg = __ADC_PTR_REG_OFFSET(ADCx->CFGR1,
                                                       ((AWDy & ADC_AWD_CRX_REGOFFSET_MASK) >> ADC_AWD_CRX_REGOFFSET_POS)
                                                       + ((AWDy & ADC_AWD_CR12_REGOFFSETGAP_MASK)
                                                          * ADC_AWD_CR12_REGOFFSETGAP_VAL));
 
-  register uint32_t AnalogWDMonitChannels = (READ_BIT(*preg, AWDy) & AWDy & ADC_AWD_CR_ALL_CHANNEL_MASK);
+  uint32_t AnalogWDMonitChannels = (READ_BIT(*preg, AWDy) & AWDy & ADC_AWD_CR_ALL_CHANNEL_MASK);
 
   /* If "AnalogWDMonitChannels" == 0, then the selected AWD is disabled       */
   /* (parameter value LL_ADC_AWD_DISABLE).                                    */
@@ -4357,7 +4362,7 @@ __STATIC_INLINE void LL_ADC_SetAnalogWDThresholds(ADC_TypeDef *ADCx, uint32_t AW
   *         @arg @ref LL_ADC_AWD_THRESHOLDS_HIGH_LOW
   * @retval Value between Min_Data=0x000 and Max_Data=0xFFF
   */
-__STATIC_INLINE uint32_t LL_ADC_GetAnalogWDThresholds(ADC_TypeDef *ADCx, uint32_t AWDy, uint32_t AWDThresholdsHighLow)
+__STATIC_INLINE uint32_t LL_ADC_GetAnalogWDThresholds(const ADC_TypeDef *ADCx, uint32_t AWDy, uint32_t AWDThresholdsHighLow)
 {
   /* Set bits with content of parameter "AWDThresholdValue" with bits         */
   /* position in register and register position depending on parameters       */
@@ -4410,7 +4415,7 @@ __STATIC_INLINE void LL_ADC_SetOverSamplingScope(ADC_TypeDef *ADCx, uint32_t Ovs
   *         @arg @ref LL_ADC_OVS_DISABLE
   *         @arg @ref LL_ADC_OVS_GRP_REGULAR_CONTINUED
   */
-__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingScope(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingScope(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR2, ADC_CFGR2_OVSE));
 }
@@ -4452,7 +4457,7 @@ __STATIC_INLINE void LL_ADC_SetOverSamplingDiscont(ADC_TypeDef *ADCx, uint32_t O
   *         @arg @ref LL_ADC_OVS_REG_CONT
   *         @arg @ref LL_ADC_OVS_REG_DISCONT
   */
-__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingDiscont(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingDiscont(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR2, ADC_CFGR2_TOVS));
 }
@@ -4508,7 +4513,7 @@ __STATIC_INLINE void LL_ADC_ConfigOverSamplingRatioShift(ADC_TypeDef *ADCx, uint
   *         @arg @ref LL_ADC_OVS_RATIO_128
   *         @arg @ref LL_ADC_OVS_RATIO_256
   */
-__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingRatio(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingRatio(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR2, ADC_CFGR2_OVSR));
 }
@@ -4528,7 +4533,7 @@ __STATIC_INLINE uint32_t LL_ADC_GetOverSamplingRatio(ADC_TypeDef *ADCx)
   *         @arg @ref LL_ADC_OVS_SHIFT_RIGHT_7
   *         @arg @ref LL_ADC_OVS_SHIFT_RIGHT_8
   */
-__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingShift(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_GetOverSamplingShift(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->CFGR2, ADC_CFGR2_OVSS));
 }
@@ -4593,7 +4598,7 @@ __STATIC_INLINE void LL_ADC_DisableInternalRegulator(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval 0: internal regulator is disabled, 1: internal regulator is enabled.
   */
-__STATIC_INLINE uint32_t LL_ADC_IsInternalRegulatorEnabled(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsInternalRegulatorEnabled(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->CR, ADC_CR_ADVREGEN) == (ADC_CR_ADVREGEN)) ? 1UL : 0UL);
 }
@@ -4653,7 +4658,7 @@ __STATIC_INLINE void LL_ADC_Disable(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval 0: ADC is disabled, 1: ADC is enabled.
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabled(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabled(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->CR, ADC_CR_ADEN) == (ADC_CR_ADEN)) ? 1UL : 0UL);
 }
@@ -4664,7 +4669,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabled(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval 0: no ADC disable command on going.
   */
-__STATIC_INLINE uint32_t LL_ADC_IsDisableOngoing(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsDisableOngoing(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->CR, ADC_CR_ADDIS) == (ADC_CR_ADDIS)) ? 1UL : 0UL);
 }
@@ -4713,7 +4718,7 @@ __STATIC_INLINE void LL_ADC_StartCalibration(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval 0: calibration complete, 1: calibration in progress.
   */
-__STATIC_INLINE uint32_t LL_ADC_IsCalibrationOnGoing(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsCalibrationOnGoing(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->CR, ADC_CR_ADCAL) == (ADC_CR_ADCAL)) ? 1UL : 0UL);
 }
@@ -4780,7 +4785,7 @@ __STATIC_INLINE void LL_ADC_REG_StopConversion(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval 0: no conversion is on going on ADC group regular.
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_IsConversionOngoing(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_IsConversionOngoing(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->CR, ADC_CR_ADSTART) == (ADC_CR_ADSTART)) ? 1UL : 0UL);
 }
@@ -4791,7 +4796,7 @@ __STATIC_INLINE uint32_t LL_ADC_REG_IsConversionOngoing(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval 0: no command of conversion stop is on going on ADC group regular.
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_IsStopConversionOngoing(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_IsStopConversionOngoing(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->CR, ADC_CR_ADSTP) == (ADC_CR_ADSTP)) ? 1UL : 0UL);
 }
@@ -4805,7 +4810,7 @@ __STATIC_INLINE uint32_t LL_ADC_REG_IsStopConversionOngoing(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval Value between Min_Data=0x00000000 and Max_Data=0xFFFFFFFF
   */
-__STATIC_INLINE uint32_t LL_ADC_REG_ReadConversionData32(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_REG_ReadConversionData32(const ADC_TypeDef *ADCx)
 {
   return (uint32_t)(READ_BIT(ADCx->DR, ADC_DR_DATA));
 }
@@ -4820,7 +4825,7 @@ __STATIC_INLINE uint32_t LL_ADC_REG_ReadConversionData32(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval Value between Min_Data=0x000 and Max_Data=0xFFF
   */
-__STATIC_INLINE uint16_t LL_ADC_REG_ReadConversionData12(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint16_t LL_ADC_REG_ReadConversionData12(const ADC_TypeDef *ADCx)
 {
   return (uint16_t)(READ_BIT(ADCx->DR, ADC_DR_DATA));
 }
@@ -4835,7 +4840,7 @@ __STATIC_INLINE uint16_t LL_ADC_REG_ReadConversionData12(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval Value between Min_Data=0x000 and Max_Data=0x3FF
   */
-__STATIC_INLINE uint16_t LL_ADC_REG_ReadConversionData10(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint16_t LL_ADC_REG_ReadConversionData10(const ADC_TypeDef *ADCx)
 {
   return (uint16_t)(READ_BIT(ADCx->DR, ADC_DR_DATA));
 }
@@ -4850,7 +4855,7 @@ __STATIC_INLINE uint16_t LL_ADC_REG_ReadConversionData10(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval Value between Min_Data=0x00 and Max_Data=0xFF
   */
-__STATIC_INLINE uint8_t LL_ADC_REG_ReadConversionData8(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint8_t LL_ADC_REG_ReadConversionData8(const ADC_TypeDef *ADCx)
 {
   return (uint8_t)(READ_BIT(ADCx->DR, ADC_DR_DATA));
 }
@@ -4865,7 +4870,7 @@ __STATIC_INLINE uint8_t LL_ADC_REG_ReadConversionData8(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval Value between Min_Data=0x00 and Max_Data=0x3F
   */
-__STATIC_INLINE uint8_t LL_ADC_REG_ReadConversionData6(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint8_t LL_ADC_REG_ReadConversionData6(const ADC_TypeDef *ADCx)
 {
   return (uint8_t)(READ_BIT(ADCx->DR, ADC_DR_DATA));
 }
@@ -4887,7 +4892,7 @@ __STATIC_INLINE uint8_t LL_ADC_REG_ReadConversionData6(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_ADRDY(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_ADRDY(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_ADRDY) == (LL_ADC_FLAG_ADRDY)) ? 1UL : 0UL);
 }
@@ -4914,7 +4919,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_ADRDY(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_CCRDY(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_CCRDY(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_CCRDY) == (LL_ADC_FLAG_CCRDY)) ? 1UL : 0UL);
 }
@@ -4925,7 +4930,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_CCRDY(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOC(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOC(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, ADC_ISR_EOC) == (ADC_ISR_EOC)) ? 1UL : 0UL);
 }
@@ -4936,7 +4941,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOC(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOS(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOS(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_EOS) == (LL_ADC_FLAG_EOS)) ? 1UL : 0UL);
 }
@@ -4947,7 +4952,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOS(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_OVR(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_OVR(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_OVR) == (LL_ADC_FLAG_OVR)) ? 1UL : 0UL);
 }
@@ -4958,7 +4963,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_OVR(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOSMP(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOSMP(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_EOSMP) == (LL_ADC_FLAG_EOSMP)) ? 1UL : 0UL);
 }
@@ -4969,7 +4974,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOSMP(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD1(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD1(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_AWD1) == (LL_ADC_FLAG_AWD1)) ? 1UL : 0UL);
 }
@@ -4980,7 +4985,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD1(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD2(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD2(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_AWD2) == (LL_ADC_FLAG_AWD2)) ? 1UL : 0UL);
 }
@@ -4991,7 +4996,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD2(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD3(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD3(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_AWD3) == (LL_ADC_FLAG_AWD3)) ? 1UL : 0UL);
 }
@@ -5002,7 +5007,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_AWD3(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOCAL(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsActiveFlag_EOCAL(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->ISR, LL_ADC_FLAG_EOCAL) == (LL_ADC_FLAG_EOCAL)) ? 1UL : 0UL);
 }
@@ -5354,7 +5359,7 @@ __STATIC_INLINE void LL_ADC_DisableIT_EOCAL(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_ADRDY(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_ADRDY(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_ADRDY) == (LL_ADC_IT_ADRDY)) ? 1UL : 0UL);
 }
@@ -5365,7 +5370,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_ADRDY(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_CCRDY(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_CCRDY(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_FLAG_CCRDY) == (LL_ADC_FLAG_CCRDY)) ? 1UL : 0UL);
 }
@@ -5377,7 +5382,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_CCRDY(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOC(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOC(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_EOC) == (LL_ADC_IT_EOC)) ? 1UL : 0UL);
 }
@@ -5389,7 +5394,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOC(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOS(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOS(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_EOS) == (LL_ADC_IT_EOS)) ? 1UL : 0UL);
 }
@@ -5401,7 +5406,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOS(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_OVR(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_OVR(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_OVR) == (LL_ADC_IT_OVR)) ? 1UL : 0UL);
 }
@@ -5413,7 +5418,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_OVR(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOSMP(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOSMP(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_EOSMP) == (LL_ADC_IT_EOSMP)) ? 1UL : 0UL);
 }
@@ -5425,7 +5430,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOSMP(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD1(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD1(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_AWD1) == (LL_ADC_IT_AWD1)) ? 1UL : 0UL);
 }
@@ -5437,7 +5442,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD1(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD2(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD2(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_AWD2) == (LL_ADC_IT_AWD2)) ? 1UL : 0UL);
 }
@@ -5449,7 +5454,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD2(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD3(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD3(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_AWD3) == (LL_ADC_IT_AWD3)) ? 1UL : 0UL);
 }
@@ -5461,7 +5466,7 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_AWD3(ADC_TypeDef *ADCx)
   * @param  ADCx ADC instance
   * @retval State of bit (1 or 0).
   */
-__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOCAL(ADC_TypeDef *ADCx)
+__STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOCAL(const ADC_TypeDef *ADCx)
 {
   return ((READ_BIT(ADCx->IER, LL_ADC_IT_EOCAL) == (LL_ADC_IT_EOCAL)) ? 1UL : 0UL);
 }
@@ -5477,17 +5482,17 @@ __STATIC_INLINE uint32_t LL_ADC_IsEnabledIT_EOCAL(ADC_TypeDef *ADCx)
 
 /* Initialization of some features of ADC common parameters and multimode */
 ErrorStatus LL_ADC_CommonDeInit(const ADC_Common_TypeDef *ADCxy_COMMON);
-ErrorStatus LL_ADC_CommonInit(ADC_Common_TypeDef *ADCxy_COMMON, LL_ADC_CommonInitTypeDef *ADC_CommonInitStruct);
+ErrorStatus LL_ADC_CommonInit(ADC_Common_TypeDef *ADCxy_COMMON, const LL_ADC_CommonInitTypeDef *ADC_CommonInitStruct);
 void        LL_ADC_CommonStructInit(LL_ADC_CommonInitTypeDef *ADC_CommonInitStruct);
 
 /* De-initialization of ADC instance */
 ErrorStatus LL_ADC_DeInit(ADC_TypeDef *ADCx);
 /* Initialization of some features of ADC instance */
-ErrorStatus LL_ADC_Init(ADC_TypeDef *ADCx, LL_ADC_InitTypeDef *ADC_InitStruct);
+ErrorStatus LL_ADC_Init(ADC_TypeDef *ADCx, const LL_ADC_InitTypeDef *ADC_InitStruct);
 void        LL_ADC_StructInit(LL_ADC_InitTypeDef *ADC_InitStruct);
 
 /* Initialization of some features of ADC instance and ADC group regular */
-ErrorStatus LL_ADC_REG_Init(ADC_TypeDef *ADCx, LL_ADC_REG_InitTypeDef *ADC_REG_InitStruct);
+ErrorStatus LL_ADC_REG_Init(ADC_TypeDef *ADCx, const LL_ADC_REG_InitTypeDef *ADC_REG_InitStruct);
 void        LL_ADC_REG_StructInit(LL_ADC_REG_InitTypeDef *ADC_REG_InitStruct);
 
 /**

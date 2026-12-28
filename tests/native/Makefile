@@ -34,7 +34,7 @@ FLAGS         = -g -O1 -funsigned-char -Wall -Wextra -Werror -Wno-unused-paramet
 # addresses on 32 bits.
 SYSTEM       := ../../system
 CMSIS        := $(SYSTEM)/CMSIS_5/CMSIS/Core/Include $(SYSTEM)/Drivers/CMSIS/Device/ST/STM32WBxx/Include
-HAL_HEADERS  := ../../source ../../source/stm32 $(SYSTEM)/STM32WBxx $(SYSTEM)/Drivers/STM32WBxx_HAL_Driver/Inc $(CMSIS)
+HAL_HEADERS  := ../../source ../../source/stm32 ../../source/stm32/LL $(SYSTEM)/STM32WBxx $(SYSTEM)/Drivers/STM32WBxx_HAL_Driver/Inc $(CMSIS)
 HAL_FLAGS    := -DSTM32WBxx -DSTM32WB55xx -DHAL_I2C_MODULE_ENABLED -DVARIANT_H='"no_variant.h"' -ffunction-sections -fdata-sections -Wl,--gc-sections -fpermissive -w
 %/test_twi: INCLUDES := -Itest_twi $(HAL_HEADERS:%=-isystem %) -isystem $(UNITY)/src $(HAL_FLAGS)
 

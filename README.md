@@ -21,6 +21,18 @@ This porting is based on:
 - [CMSIS](https://developer.arm.com/embedded/cmsis): Cortex Microcontroller Software Interface Standard (CMSIS) is a vendor-independent hardware abstraction layer for the Cortex®-M processor series and defines generic tool interfaces. It has been packaged as a module for Arduino IDE: https://github.com/stm32duino/ArduinoModule-CMSIS
 - [GNU Arm Embedded Toolchain](https://developer.arm.com/open-source/gnu-toolchain/gnu-rm): Arm Embedded GCC compiler, libraries and other GNU tools necessary for bare-metal software development on devices based on the Arm Cortex-M. Packages are provided thanks [The xPack GNU Arm Embedded GCC](https://xpack.github.io/arm-none-eabi-gcc/): https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack
 
+### Files of the Arduino core
+
+`system/` and `variants/` are those of the [Arduino core for the STM32](https://github.com/stm32duino/Arduino_Core_STM32), at the version given by `system/ARDUINO_CORE_VERSION`. Only a few files are ours: the script below lists them. Do not edit the others.
+
+To take a new version, in a branch:
+
+```bash
+python3 scripts/update_arduino_core.py 3.1.0
+```
+
+The files of `source/stm32/` also come from the core, but they have been modified: the script leaves them alone. Compare `variant_STEAM32_WB55RG` with the one of the core, build every target, then try the result on a board.
+
 ### Key Features
 
 - **Unified Interface for STM32 Devices**: The library provides a consistent API for STM32 devices, allowing easy integration with Codal's ecosystem.

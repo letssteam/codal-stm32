@@ -408,6 +408,49 @@ void USB_H_IRQHandler(void)
 }
         #endif /* USB_H_IRQn */
 
+        #if defined(USE_USB_HS)
+            #define USBD_IRQn OTG_HS_IRQn
+        #elif defined(USB_OTG_FS)
+            #define USBD_IRQn OTG_FS_IRQn
+        #else /* USB */
+            #define USBD_IRQn USB_IRQn
+        #endif
+
+static bool interrupts_held = false;
+
+/**
+ * @brief  Holds the interrupts of the USB for a short time: what arrives waits for USBD_ReleaseInterrupts().
+ *         Does nothing when they are off, for example before the initialization.
+ * @param  None
+ * @retval None
+ */
+void USBD_HoldInterrupts(void)
+{
+    if (NVIC_GetEnableIRQ(USBD_IRQn) == 0U) return;
+
+    interrupts_held = true;
+    HAL_NVIC_DisableIRQ(USBD_IRQn);
+        #if defined(USB_H_IRQn)
+    HAL_NVIC_DisableIRQ(USB_H_IRQn);
+        #endif
+}
+
+/**
+ * @brief  Ends USBD_HoldInterrupts(). Does nothing when the interrupts are not held.
+ * @param  None
+ * @retval None
+ */
+void USBD_ReleaseInterrupts(void)
+{
+    if (!interrupts_held) return;
+
+    interrupts_held = false;
+        #if defined(USB_H_IRQn)
+    HAL_NVIC_EnableIRQ(USB_H_IRQn);
+        #endif
+    HAL_NVIC_EnableIRQ(USBD_IRQn);
+}
+
         /**
          * @brief  This function handles USB Wakeup IRQ Handler.
          * @param  None

@@ -38,7 +38,7 @@ USBD_DescriptorsTypeDef USBD_Desc_webusb;
         #if defined(__ICCARM__) /*!< IAR Compiler */
             #pragma data_alignment = 4
         #endif
-__ALIGN_BEGIN uint8_t USBD_StrDesc[USBD_MAX_STR_DESC_SIZ] __ALIGN_END;
+__ALIGN_BEGIN static uint8_t USBD_StrDesc[USBD_MAX_STR_DESC_SIZ] __ALIGN_END;
 
         /* USB Device Billboard BOS descriptor Template */
         #if (USBD_CLASS_BOS_ENABLED == 1)

@@ -121,7 +121,7 @@ __ALIGN_BEGIN static uint8_t USBD_WebUSB_DeviceQualifierDesc[USB_LEN_DEV_QUALIFI
  */
 
 /* Prevent dynamic allocation */
-USBD_WebUSB_HandleTypeDef _hcdc;
+static USBD_WebUSB_HandleTypeDef _hcdc;
 
 /* CDC interface class callbacks structure */
 USBD_ClassTypeDef USBD_WebUSB = {

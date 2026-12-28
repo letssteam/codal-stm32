@@ -1,5 +1,5 @@
-#ifndef __STM32USBSERIAL_H__
-#define __STM32USBSERIAL_H__
+#ifndef __STM32WEBUSB_H__
+#define __STM32WEBUSB_H__
 
 #ifdef USBCON
 
@@ -26,7 +26,7 @@ class STM32WebUSB : public Serial {
 
   protected:
     int enableInterrupt(SerialInterruptType t);
-    int disableInterrupt(SerialInterruptType t) final override { return DEVICE_OK; }
+    int disableInterrupt(SerialInterruptType t) final override;
     int setBaudrate(uint32_t baudrate) final override { return DEVICE_OK; }
     int configurePins(Pin& tx, Pin& rx) final override { return DEVICE_OK; }
 

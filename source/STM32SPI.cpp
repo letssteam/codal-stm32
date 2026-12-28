@@ -227,18 +227,18 @@ spi_mode_e STM32SPI::modeToSpiMode(int mode)
 {
     switch (mode) {
         case 0:
-            return SPI_MODE_0;
+            return SPI_MODE0_C;
 
         case 1:
-            return SPI_MODE_1;
+            return SPI_MODE1_C;
 
         case 2:
-            return SPI_MODE_2;
+            return SPI_MODE2_C;
 
         case 3:
-            return SPI_MODE_3;
+            return SPI_MODE3_C;
 
         default:
-            return SPI_MODE_0;
+            return SPI_MODE0_C;
     }
 }

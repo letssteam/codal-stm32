@@ -192,73 +192,73 @@ uint32_t STM32PWM::getTimChannel(uint32_t channel)
 void STM32PWM::enableRccClock(GPIO_TypeDef* port)
 {
 #if defined GPIOA_BASE
-    if (port == GPIOPort[PortA]) {
+    if (port == get_GPIO_Port(PortA)) {
         __HAL_RCC_GPIOA_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOB_BASE
-    if (port == GPIOPort[PortB]) {
+    if (port == get_GPIO_Port(PortB)) {
         __HAL_RCC_GPIOB_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOC_BASE
-    if (port == GPIOPort[PortC]) {
+    if (port == get_GPIO_Port(PortC)) {
         __HAL_RCC_GPIOC_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOD_BASE
-    if (port == GPIOPort[PortD]) {
+    if (port == get_GPIO_Port(PortD)) {
         __HAL_RCC_GPIOD_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOE_BASE
-    if (port == GPIOPort[PortE]) {
+    if (port == get_GPIO_Port(PortE)) {
         __HAL_RCC_GPIOE_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOF_BASE
-    if (port == GPIOPort[PortF]) {
+    if (port == get_GPIO_Port(PortF)) {
         __HAL_RCC_GPIOF_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOG_BASE
-    if (port == GPIOPort[PortG]) {
+    if (port == get_GPIO_Port(PortG)) {
         __HAL_RCC_GPIOG_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOH_BASE
-    if (port == GPIOPort[PortH]) {
+    if (port == get_GPIO_Port(PortH)) {
         __HAL_RCC_GPIOH_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOI_BASE
-    if (port == GPIOPort[PortI]) {
+    if (port == get_GPIO_Port(PortI)) {
         __HAL_RCC_GPIOI_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOJ_BASE
-    if (port == GPIOPort[PortJ]) {
+    if (port == get_GPIO_Port(PortJ)) {
         __HAL_RCC_GPIOJ_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOK_BASE
-    if (port == GPIOPort[PortK]) {
+    if (port == get_GPIO_Port(PortK)) {
         __HAL_RCC_GPIOK_CLK_ENABLE();
     }
 #endif
 
 #if defined GPIOZ_BASE
-    if (port == GPIOPort[PortZ]) {
+    if (port == get_GPIO_Port(PortZ)) {
         __HAL_RCC_GPIOZ_CLK_ENABLE();
     }
 #endif

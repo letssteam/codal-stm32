@@ -474,9 +474,8 @@ int STM32Pin::enableRiseFallEvents(int eventType)
         LL_EXTI_EnableIT_0_31(extiLine(this->name));
     }
     else {
-        set_GPIO_Port_Clock(STM_PORT(this->name));
-        stm32_interrupt_enable(get_GPIO_Port(STM_PORT(this->name)), STM_LL_GPIO_PIN(this->name),
-                               std::bind(&STM32Pin::eventRiseAndFall, this), GPIO_MODE_IT_RISING_FALLING);
+        stm32_interrupt_enable((PinName)this->name, std::bind(&STM32Pin::eventRiseAndFall, this),
+                               GPIO_MODE_IT_RISING_FALLING);
         this->extiAttached = true;
     }
 

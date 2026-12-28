@@ -31,7 +31,16 @@ To take a new version, in a branch:
 python3 scripts/update_arduino_core.py 3.1.0
 ```
 
-The files of `source/stm32/` also come from the core, but they have been modified: the script leaves them alone. Compare `variant_STEAM32_WB55RG` with the one of the core, build every target, then try the result on a board.
+Then compare `variant_STEAM32_WB55RG` with the one of the core, build every target, and try the result on a board.
+
+The files of `source/stm32/` come from the same version of the core, from `cores/arduino/stm32` and the libraries SrcWrapper, USBDevice and SPI, but formatted like the rest of this repository. The script leaves them alone, because some are modified for CODAL:
+
+- `analog`, `clock.c`, `syscalls.c`, `uart`, `usb/cdc/usbd_cdc_if`, `usb/usbd_conf`, `usb/usbd_desc.c`, `usb/usbd_if.c`: CODAL has its own timers, tick, `printf()` and USB serial port;
+- `interrupt`: short delays for Jacdac, the priority of a shared interrupt, and `stm32_interrupt_disable()` keeps the interrupt that another pin still uses;
+- `HAL/stm32yyxx_hal_adc_ex.c`, `PeripheralPins.h`, `digital_io.h`, `spi_com`, `stm32_def.h`, `timer.c`: a few lines, mostly includes;
+- `STM32PWM.cpp` and `usb/webusb/` are ours.
+
+To update them, format the file of the old version and the one of the new version, then merge the difference into ours with `git merge-file`.
 
 ### Key Features
 

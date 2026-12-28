@@ -22,9 +22,10 @@
 
     #include <variant.h>
 
+    #include "stm32yyxx_ll_system.h"
+    #include "stm32yyxx_ll_utils.h"
     #include "usbd_core.h"
     #include "utils.h"
-
     /* Private typedef -----------------------------------------------------------*/
     /* Private define ------------------------------------------------------------*/
 
@@ -225,15 +226,30 @@ __ALIGN_BEGIN uint8_t USBD_BOSDesc[USB_SIZ_BOS_DESC] __ALIGN_END = {
     0x05,              /* bLength */
     USB_DESC_TYPE_BOS, /* Device Descriptor Type */
     USB_SIZ_BOS_DESC,  /* Total length of BOS descriptor and all of its sub descs */
-    0x00, 0x04,        /* The number of separate device capability descriptors in the BOS */
+    0x00,
+    0x04, /* The number of separate device capability descriptors in the BOS */
 
     /* ----------- Device Capability Descriptor: CONTAINER_ID ---------- */
-    0x14,                   /* bLength */
-    0x10,                   /* bDescriptorType: DEVICE CAPABILITY Type */
-    0x04,                   /* bDevCapabilityType: CONTAINER_ID */
-    0x00,                   /* bReserved */
-    0xa7, 0xd6, 0x1b, 0xfa, /* ContainerID: This is a Unique 128-bit number GUID */
-    0x91, 0xa6, 0xa8, 0x4e, 0xa8, 0x21, 0x9f, 0x2b, 0xaf, 0xf7, 0x94, 0xd4,
+    0x14, /* bLength */
+    0x10, /* bDescriptorType: DEVICE CAPABILITY Type */
+    0x04, /* bDevCapabilityType: CONTAINER_ID */
+    0x00, /* bReserved */
+    0xa7,
+    0xd6,
+    0x1b,
+    0xfa, /* ContainerID: This is a Unique 128-bit number GUID */
+    0x91,
+    0xa6,
+    0xa8,
+    0x4e,
+    0xa8,
+    0x21,
+    0x9f,
+    0x2b,
+    0xaf,
+    0xf7,
+    0x94,
+    0xd4,
 
     /* ----------- Device Capability Descriptor: BillBoard ---------- */
     0x34,                     /* bLength */
@@ -250,25 +266,59 @@ __ALIGN_BEGIN uint8_t USBD_BOSDesc[USB_SIZ_BOS_DESC] __ALIGN_END = {
              software may use this information to provide the user with a better
              user experience. */
 
-    0x00, 0x00, /* VCONN Power needed by the adapter for full functionality 000b = 1W */
+    0x00,
+    0x00, /* VCONN Power needed by the adapter for full functionality 000b = 1W */
 
-    0x01, 0x00, 0x00, 0x00, /* bmConfigured. 01b: Alternate Mode configuration not attempted or exited */
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x21, 0x01, /* bcdVersion = 0x0121 */
-    0x00,                                                             /* bAdditionalFailureInfo */
-    0x00,                                                             /* bReserved */
-    LOBYTE(USBD_VID), HIBYTE(USBD_VID), /* wSVID[0]: Standard or Vendor ID. This shall match one of the SVIDs
-                                         returned in response to a USB PD Discover SVIDs command */
+    0x01,
+    0x00,
+    0x00,
+    0x00, /* bmConfigured. 01b: Alternate Mode configuration not attempted or exited */
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x21,
+    0x01, /* bcdVersion = 0x0121 */
+    0x00, /* bAdditionalFailureInfo */
+    0x00, /* bReserved */
+    LOBYTE(USBD_VID),
+    HIBYTE(USBD_VID), /* wSVID[0]: Standard or Vendor ID. This shall match one of the SVIDs
+                       returned in response to a USB PD Discover SVIDs command */
 
     0x00, /* bAlternateMode[0] Index of the Alternate Mode within the SVID as
            returned in response to a Discover Modes command. Example:
            0  first Mode entry
            1  second mode entry */
 
-    USBD_BB_ALTMODE0_STRING_INDEX,      /* iAlternateModeString[0]: Index of string descriptor describing protocol.
-                                     It is optional to support this string. */
-    LOBYTE(USBD_VID), HIBYTE(USBD_VID), /* wSVID[1]: Standard or Vendor ID. This shall match one of the SVIDs
-                                         returned in response to a USB PD Discover SVIDs command */
+    USBD_BB_ALTMODE0_STRING_INDEX, /* iAlternateModeString[0]: Index of string descriptor describing protocol.
+                                It is optional to support this string. */
+    LOBYTE(USBD_VID),
+    HIBYTE(USBD_VID), /* wSVID[1]: Standard or Vendor ID. This shall match one of the SVIDs
+                       returned in response to a USB PD Discover SVIDs command */
 
     0x01, /* bAlternateMode[1] Index of the Alternate Mode within the SVID as
            returned in response to a Discover Modes command. Example:
@@ -279,19 +329,25 @@ __ALIGN_BEGIN uint8_t USBD_BOSDesc[USB_SIZ_BOS_DESC] __ALIGN_END = {
                                     It is optional to support this string. */
     /* Alternate Mode Desc */
     /* ----------- Device Capability Descriptor: BillBoard Alternate Mode Desc ---------- */
-    0x08,                   /* bLength */
-    0x10,                   /* bDescriptorType: Device Descriptor Type */
-    0x0F,                   /* bDevCapabilityType: BILLBOARD ALTERNATE MODE CAPABILITY */
-    0x00,                   /* bIndex: Index of Alternate Mode described in the Billboard Capability Desc */
-    0x10, 0x00, 0x00, 0x00, /* dwAlternateModeVdo: contents of the Mode VDO for the alternate mode
-                               identified by bIndex */
+    0x08, /* bLength */
+    0x10, /* bDescriptorType: Device Descriptor Type */
+    0x0F, /* bDevCapabilityType: BILLBOARD ALTERNATE MODE CAPABILITY */
+    0x00, /* bIndex: Index of Alternate Mode described in the Billboard Capability Desc */
+    0x10,
+    0x00,
+    0x00,
+    0x00, /* dwAlternateModeVdo: contents of the Mode VDO for the alternate mode
+             identified by bIndex */
 
-    0x08,                   /* bLength */
-    0x10,                   /* bDescriptorType: Device Descriptor Type */
-    0x0F,                   /* bDevCapabilityType: BILLBOARD ALTERNATE MODE CAPABILITY */
-    0x01,                   /* bIndex: Index of Alternate Mode described in the Billboard Capability Desc */
-    0x20, 0x00, 0x00, 0x00, /* dwAlternateModeVdo: contents of the Mode VDO for the alternate mode
-                               identified by bIndex */
+    0x08, /* bLength */
+    0x10, /* bDescriptorType: Device Descriptor Type */
+    0x0F, /* bDevCapabilityType: BILLBOARD ALTERNATE MODE CAPABILITY */
+    0x01, /* bIndex: Index of Alternate Mode described in the Billboard Capability Desc */
+    0x20,
+    0x00,
+    0x00,
+    0x00, /* dwAlternateModeVdo: contents of the Mode VDO for the alternate mode
+             identified by bIndex */
 };
     #endif /* USBD_CLASS_BOS_ENABLED */
 
@@ -316,35 +372,35 @@ static void Get_SerialNum(void);
 
 /**
  * @brief  Returns the device descriptor.
- * @param  speed: Current device speed
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_Class_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
-    UNUSED(speed);
+    (void)speed;
     *length = sizeof(USBD_Class_DeviceDesc);
     return (uint8_t*)USBD_Class_DeviceDesc;
 }
 
 /**
  * @brief  Returns the LangID string descriptor.
- * @param  speed: Current device speed
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_LangIDStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
-    UNUSED(speed);
+    (void)speed;
     *length = sizeof(USBD_LangIDDesc);
     return (uint8_t*)USBD_LangIDDesc;
 }
 
 /**
  * @brief  Returns the product string descriptor.
- * @param  speed: Current device speed
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_Class_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
@@ -359,26 +415,26 @@ uint8_t* USBD_Class_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* leng
 
 /**
  * @brief  Returns the manufacturer string descriptor.
- * @param  speed: Current device speed
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_ManufacturerStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
-    UNUSED(speed);
+    (void)speed;
     USBD_GetString((uint8_t*)USBD_MANUFACTURER_STRING, USBD_StrDesc, length);
     return USBD_StrDesc;
 }
 
 /**
  * @brief  Returns the serial number string descriptor.
- * @param  speed: Current device speed
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_SerialStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
-    UNUSED(speed);
+    (void)speed;
 
     *length = USB_SIZ_STRING_SERIAL;
 
@@ -390,9 +446,9 @@ uint8_t* USBD_SerialStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 
 /**
  * @brief  Returns the configuration string descriptor.
- * @param  speed: Current device speed
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_Class_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
@@ -407,9 +463,9 @@ uint8_t* USBD_Class_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* lengt
 
 /**
  * @brief  Returns the interface string descriptor.
- * @param  speed: Current device speed
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_Class_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
@@ -424,18 +480,12 @@ uint8_t* USBD_Class_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t* le
 
 /**
  * @brief  Create the serial number string descriptor
- * @param  None
- * @retval None
  */
 static void Get_SerialNum(void)
 {
-    uint32_t deviceserial0;
-    uint32_t deviceserial1;
-    uint32_t deviceserial2;
-
-    deviceserial0 = *(uint32_t*)DEVICE_ID1;
-    deviceserial1 = *(uint32_t*)DEVICE_ID2;
-    deviceserial2 = *(uint32_t*)DEVICE_ID3;
+    uint32_t deviceserial0 = LL_GetUID_Word0();
+    uint32_t deviceserial1 = LL_GetUID_Word1();
+    uint32_t deviceserial2 = LL_GetUID_Word2();
 
     deviceserial0 += deviceserial2;
 
@@ -449,13 +499,13 @@ static void Get_SerialNum(void)
 /**
  * @brief  USBD_USR_BOSDescriptor
  *         return the BOS descriptor
- * @param  speed : current device speed
- * @param  length : pointer to data length variable
- * @retval pointer to descriptor buffer
+ * @param  speed current device speed
+ * @param  length pointer to data length variable
+ * @return pointer to descriptor buffer
  */
 uint8_t* USBD_USR_BOSDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
 {
-    UNUSED(speed);
+    (void)speed;
     *length = sizeof(USBD_BOSDesc);
     return (uint8_t*)USBD_BOSDesc;
 }
@@ -464,27 +514,26 @@ uint8_t* USBD_USR_BOSDescriptor(USBD_SpeedTypeDef speed, uint16_t* length)
     #if (USBD_CLASS_USER_STRING_DESC == 1)
 /**
  * @brief  Returns the Class User string descriptor.
- * @param  speed: Current device speed
- * @param  idx: index of string descriptor
- * @param  length: Pointer to data length variable
- * @retval Pointer to descriptor buffer
+ * @param  speed Current device speed
+ * @param  idx index of string descriptor
+ * @param  length Pointer to data length variable
+ * @return Pointer to descriptor buffer
  */
 uint8_t* USBD_Class_UserStrDescriptor(USBD_SpeedTypeDef speed, uint8_t idx, uint16_t* length)
 {
     static uint8_t USBD_StrDesc[255];
-    UNUSED(speed);
-    UNUSED(idx);
-    UNUSED(length);
+    (void)speed;
+    (void)idx;
+    (void)length;
     return USBD_StrDesc;
 }
     #endif /* USBD_CLASS_USER_STRING_DESC */
 
 /**
  * @brief  Convert Hex 32Bits value into char
- * @param  value: value to convert
- * @param  pbuf: pointer to the buffer
- * @param  len: buffer length
- * @retval None
+ * @param  value value to convert
+ * @param  pbuf pointer to the buffer
+ * @param  len buffer length
  */
 static void IntToUnicode(uint32_t value, uint8_t* pbuf, uint8_t len)
 {

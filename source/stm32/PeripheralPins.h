@@ -32,6 +32,7 @@
 #define _PERIPHERALPINS_H
 
 #include "pinmap.h"
+#include "stm32yyxx_ll_gpio.h"  // LL_GPIO_PULL_*, in the pin maps of the variants
 #ifdef STM32F1xx
     #include "PinAF_STM32F1.h"
 #endif

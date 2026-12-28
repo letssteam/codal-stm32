@@ -1,7 +1,7 @@
 # This file help to add generic board entry.
 # upload.maximum_size and product_line have to be verified
 # and changed if needed.
-# See: https://github.com/stm32duino/Arduino_Core_STM32/wiki/Add-a-new-variant-%28board%29
+# See: https://stm32duino.github.io/development/Add-a-new-variant/
 
 # Generic H725IEKx
 GenH7.menu.pnum.GENERIC_H725IEKX=Generic H725IEKx
@@ -26,7 +26,7 @@ GenH7.menu.pnum.GENERIC_H730IBKXQ=Generic H730IBKxQ
 GenH7.menu.pnum.GENERIC_H730IBKXQ.upload.maximum_size=131072
 GenH7.menu.pnum.GENERIC_H730IBKXQ.upload.maximum_data_size=577536
 GenH7.menu.pnum.GENERIC_H730IBKXQ.build.board=GENERIC_H730IBKXQ
-GenH7.menu.pnum.GENERIC_H730IBKXQ.build.product_line=STM32H730xx
+GenH7.menu.pnum.GENERIC_H730IBKXQ.build.product_line=STM32H730xxQ
 GenH7.menu.pnum.GENERIC_H730IBKXQ.build.variant=STM32H7xx/H725I(E-G)K_H730IBKxQ_H735IGK
 GenH7.menu.pnum.GENERIC_H730IBKXQ.debug.svd_file={runtime.tools.STM32_SVD.path}/svd/STM32H7xx/STM32H730.svd
 

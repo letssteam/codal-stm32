@@ -86,7 +86,8 @@ static const uint8_t SCL = PIN_WIRE_SCL;
 extern "C" {
 #endif
 extern const PinName digitalPin[];
-extern const uint32_t analogInputPin[];
+typedef uint32_t pin_size_t;  // the name that the variants of the Arduino core use
+extern const pin_size_t analogInputPin[];
 
 #define NOT_AN_INTERRUPT (uint32_t)NC
 

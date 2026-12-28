@@ -378,6 +378,13 @@ static uint32_t i2c_getClkFreq(I2C_TypeDef* i2c)
 * @retval config index (0 to I2C_VALID_TIMING_NBR], 0xFFFFFFFF for no
 valid config.
 */
+/* The search is five nested loops over the whole I2C range, run once per power
+ * cycle. Built like the rest of the target, at -O0, it takes about four times
+ * longer than at -O2, for the same answer: keep this one optimised, whatever
+ * the flags of the target. */
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((optimize("O2")))
+#endif
 static uint32_t i2c_computeTiming(uint32_t clkSrcFreq, uint32_t i2c_speed)
 {
     uint32_t ret              = 0xFFFFFFFFU;

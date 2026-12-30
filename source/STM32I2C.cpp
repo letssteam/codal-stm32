@@ -172,7 +172,14 @@ void STM32I2C::freeBus()
 {
     pin_function(i2c.sda, STM_PIN_DATA(STM_PIN_INPUT, LL_GPIO_PULL_NO, 0));
 
-    if (digitalReadFast(i2c.sda) == LOW) {
+    // SDA can still be low for a moment after a refused address: this is not a blocked bus.
+    bool held = true;
+    for (int i = 0; held && i < 10; i++) {
+        held = digitalReadFast(i2c.sda) == LOW;
+        if (held) target_wait_us(10);
+    }
+
+    if (held) {
         digitalWriteFast(i2c.scl, HIGH);
         pin_function(i2c.scl, STM_PIN_DATA(STM_MODE_OUTPUT_OD, LL_GPIO_PULL_NO, 0));
         for (int i = 0; i < 20; i++) {

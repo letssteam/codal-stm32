@@ -65,6 +65,9 @@ inline uint32_t busFrequency = 0;  // the one of the last transfer
 inline int pulsesToFreeSda = 0;
 inline int pulsesSent      = 0;
 
+// SDA goes back up late: this many readings still find it low.
+inline int lateReadings = 0;
+
 inline void i2c_init(i2c_t*, uint32_t frequency, uint32_t)
 {
     busFrequency = frequency;

@@ -18,6 +18,10 @@ inline void pin_function(PinName, int) {}
 
 inline int digitalReadFast(PinName)
 {
+    if (lateReadings > 0) {
+        lateReadings--;
+        return LOW;
+    }
     return pulsesToFreeSda > 0 ? LOW : HIGH;
 }
 

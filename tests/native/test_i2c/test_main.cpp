@@ -8,6 +8,7 @@ void setUp()
 {
     emptyBus();
     pulsesToFreeSda = 0;
+    lateReadings    = 0;
     sensor        = FakeSensor();
     fakeBus[0xEC] = &sensor;
 }
@@ -144,6 +145,15 @@ void a_missing_sensor_sends_no_pulse()
     TEST_ASSERT_EQUAL(0, pulsesSent);
 }
 
+void sda_low_for_a_moment_sends_no_pulse()
+{
+    uint8_t data[2] = {1, 2};
+    pulsesSent   = 0;
+    lateReadings = 5;
+    bus.write(0x20, data, 2);
+    TEST_ASSERT_EQUAL(0, pulsesSent);
+}
+
 // Runs every kind of transfer, and checks the frequency of each.
 static void expectFrequency(codal::STM32I2C& i2c, uint32_t expected)
 {
@@ -216,5 +226,6 @@ int main()
     RUN_TEST(a_failed_read_of_a_vector_frees_the_bus);
     RUN_TEST(looking_for_a_sensor_frees_the_bus);
     RUN_TEST(a_missing_sensor_sends_no_pulse);
+    RUN_TEST(sda_low_for_a_moment_sends_no_pulse);
     return UNITY_END();
 }

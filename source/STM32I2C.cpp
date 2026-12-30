@@ -1,7 +1,8 @@
 #include "STM32I2C.h"
 
 #include "PeripheralPins.h"
-// #include "codal_target_hal.h"
+#include "codal_target_hal.h"
+#include "digital_io.h"
 
 using namespace std;
 using namespace codal;
@@ -56,6 +57,7 @@ i2c_status_e STM32I2C::endTransmission(bool sendStop)
     i2c_status_e lastStatus = i2c_master_write(&i2c, currentAddress, dataToSent.data(), dataToSent.size());
 
     i2c_deinit(&i2c);
+    if (lastStatus != I2C_OK) freeBus();
     isOnTransmission = false;
     currentAddress   = 0;
 
@@ -69,6 +71,7 @@ bool STM32I2C::isDeviceAvailable(uint8_t address)
     i2c_init(&i2c, frequency, I2C_OWN_ADDRESS);
     result = i2c_IsDeviceReady(&i2c, address, 3) == i2c_status_e::I2C_OK;
     i2c_deinit(&i2c);
+    if (!result) freeBus();
 
     return result;
 }
@@ -110,9 +113,10 @@ vector<uint8_t> STM32I2C::read(uint8_t address, size_t len, bool sendStop)
     i2c_init(&i2c, frequency, I2C_OWN_ADDRESS);
 
     setXferOptions(sendStop);
-    i2c_master_read(&i2c, address, data.data(), len);
+    i2c_status_e status = i2c_master_read(&i2c, address, data.data(), len);
 
     i2c_deinit(&i2c);
+    if (status != I2C_OK) freeBus();
 
     // target_enable_irq();
 
@@ -145,6 +149,7 @@ int STM32I2C::read(uint16_t address, uint8_t* data, int len, bool repeated)
 
     if (status == I2C_OK) return DEVICE_OK;
 
+    freeBus();
     memset(data, 0, len);
     return DEVICE_I2C_ERROR;
 }
@@ -159,4 +164,26 @@ void STM32I2C::setXferOptions(bool sendStop)
         i2c.handle.XferOptions = I2C_OTHER_FRAME;
     }
 #endif
+}
+
+// A device cut in the middle of a byte waits for the clock, with SDA low: i2c_init() resets our side only. As
+// TwoWire::recoverBus() of the Arduino core.
+void STM32I2C::freeBus()
+{
+    pin_function(i2c.sda, STM_PIN_DATA(STM_PIN_INPUT, LL_GPIO_PULL_NO, 0));
+
+    if (digitalReadFast(i2c.sda) == LOW) {
+        digitalWriteFast(i2c.scl, HIGH);
+        pin_function(i2c.scl, STM_PIN_DATA(STM_MODE_OUTPUT_OD, LL_GPIO_PULL_NO, 0));
+        for (int i = 0; i < 20; i++) {
+            digitalWriteFast(i2c.scl, LOW);
+            target_wait_us(10);
+            digitalWriteFast(i2c.scl, HIGH);
+            target_wait_us(10);
+        }
+        pin_function(i2c.scl, STM_PIN_DATA(STM_MODE_ANALOG, LL_GPIO_PULL_NO, 0));
+    }
+
+    // As i2c_deinit() leaves it.
+    pin_function(i2c.sda, STM_PIN_DATA(STM_MODE_ANALOG, LL_GPIO_PULL_NO, 0));
 }

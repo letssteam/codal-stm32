@@ -178,6 +178,9 @@ class STM32I2C : public codal::I2C {
      * @param sendStop If True sending the STOP signal.
      */
     void setXferOptions(bool sendStop);
+
+    /** Frees SDA if a device holds it low, after a transfer that failed. */
+    void freeBus();
 };
 }  // namespace codal
 

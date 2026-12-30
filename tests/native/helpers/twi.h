@@ -61,6 +61,10 @@ inline std::map<int, FakeSensor*> fakeBus;
 
 inline uint32_t busFrequency = 0;  // the one of the last transfer
 
+// A sensor cut in the middle of a byte holds SDA low, until it has seen this many pulses of SCL.
+inline int pulsesToFreeSda = 0;
+inline int pulsesSent      = 0;
+
 inline void i2c_init(i2c_t*, uint32_t frequency, uint32_t)
 {
     busFrequency = frequency;
@@ -69,12 +73,14 @@ inline void i2c_deinit(i2c_t*) {}
 
 inline i2c_status_e i2c_IsDeviceReady(i2c_t*, uint8_t address, uint32_t)
 {
+    if (pulsesToFreeSda > 0) return I2C_BUSY;
     return fakeBus.count(address) ? I2C_OK : I2C_NACK_ADDR;
 }
 
 // Each call starts with the address, as on the board: the sensor sees a new message.
 inline i2c_status_e i2c_master_write(i2c_t* i2c, uint8_t address, uint8_t* data, uint16_t size)
 {
+    if (pulsesToFreeSda > 0) return I2C_BUSY;
     if (size == 0) return i2c_IsDeviceReady(i2c, address, 1);
     if (!fakeBus.count(address)) return I2C_NACK_DATA;
     fakeBus[address]->onWrite(std::vector<uint8_t>(data, data + size));
@@ -83,6 +89,7 @@ inline i2c_status_e i2c_master_write(i2c_t* i2c, uint8_t address, uint8_t* data,
 
 inline i2c_status_e i2c_master_read(i2c_t*, uint8_t address, uint8_t* data, uint16_t size)
 {
+    if (pulsesToFreeSda > 0) return I2C_BUSY;
     if (!fakeBus.count(address)) return I2C_NACK_DATA;
     for (uint16_t i = 0; i < size; i++) data[i] = fakeBus[address]->onRead();
     return I2C_OK;

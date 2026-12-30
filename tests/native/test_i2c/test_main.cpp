@@ -7,6 +7,7 @@ FakeSensor sensor;
 void setUp()
 {
     emptyBus();
+    pulsesToFreeSda = 0;
     sensor        = FakeSensor();
     fakeBus[0xEC] = &sensor;
 }
@@ -95,6 +96,54 @@ void forgets_what_was_written_before_the_message()
     TEST_ASSERT_EQUAL(2, sensor.messages[0].size());
 }
 
+// A transfer cut in the middle of a byte: the sensor holds SDA low, and no transfer can start.
+static void expectTheNextTransferWorks()
+{
+    uint8_t data[2] = {0x10, 7};
+    TEST_ASSERT_EQUAL(DEVICE_OK, bus.write(0xEC, data, 2));
+    TEST_ASSERT_EQUAL(7, sensor.registers[0x10]);
+}
+
+void a_failed_write_frees_the_bus()
+{
+    uint8_t data[2] = {1, 2};
+    pulsesToFreeSda = 9;
+    TEST_ASSERT_EQUAL(DEVICE_I2C_ERROR, bus.write(0xEC, data, 2));
+    expectTheNextTransferWorks();
+}
+
+void a_failed_read_frees_the_bus()
+{
+    uint8_t data[2] = {1, 2};
+    pulsesToFreeSda = 9;
+    TEST_ASSERT_EQUAL(DEVICE_I2C_ERROR, bus.read(0xEC, data, 2));
+    expectTheNextTransferWorks();
+}
+
+void a_failed_read_of_a_vector_frees_the_bus()
+{
+    pulsesToFreeSda = 9;
+    bus.read(0xEC, (size_t)2);
+    expectTheNextTransferWorks();
+}
+
+void looking_for_a_sensor_frees_the_bus()
+{
+    pulsesToFreeSda = 9;
+    TEST_ASSERT_FALSE(bus.isDeviceAvailable(0xEC));
+    expectTheNextTransferWorks();
+}
+
+void a_missing_sensor_sends_no_pulse()
+{
+    uint8_t data[2] = {1, 2};
+    pulsesSent = 0;
+    bus.write(0x20, data, 2);
+    bus.read(0x20, data, 2);
+    bus.isDeviceAvailable(0x20);
+    TEST_ASSERT_EQUAL(0, pulsesSent);
+}
+
 // Runs every kind of transfer, and checks the frequency of each.
 static void expectFrequency(codal::STM32I2C& i2c, uint32_t expected)
 {
@@ -162,5 +211,10 @@ int main()
     RUN_TEST(every_transfer_uses_the_frequency);
     RUN_TEST(never_goes_faster_than_asked);
     RUN_TEST(refuses_a_frequency_that_is_too_low);
+    RUN_TEST(a_failed_write_frees_the_bus);
+    RUN_TEST(a_failed_read_frees_the_bus);
+    RUN_TEST(a_failed_read_of_a_vector_frees_the_bus);
+    RUN_TEST(looking_for_a_sensor_frees_the_bus);
+    RUN_TEST(a_missing_sensor_sends_no_pulse);
     return UNITY_END();
 }
